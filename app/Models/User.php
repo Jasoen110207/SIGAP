@@ -9,13 +9,14 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
 
-
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
 
     public const ROLE_USER = 'user';
+
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_PETUGAS = 'petugas';
 
     protected $fillable = [
@@ -55,7 +56,7 @@ class User extends Authenticatable
      */
     public function passwordExpiredForDemo(): bool
     {
-        return $this->password_changed_at !== null && $this->password_changed_at->diffInSeconds(now()) > 5;
+        return $this->password_changed_at !== null && $this->password_changed_at->diffInSeconds(now()) > 180;
     }
 
     /**

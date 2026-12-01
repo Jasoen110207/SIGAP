@@ -38,8 +38,13 @@ class WhatsAppService
 
                 return false;
             }
+            Log::info('WhatsApp berhasil dikirim ke gateway.', [
+                'target' => $phone,
+                'response' => $response->json(),
+            ]);
 
             return true;
+
         } catch (\Throwable $e) {
             Log::warning('WhatsApp gateway exception.', [
                 'target' => $phone,
@@ -69,11 +74,11 @@ class WhatsAppService
         }
 
         if (str_starts_with($digits, '0')) {
-            return '62' . substr($digits, 1);
+            return '62'.substr($digits, 1);
         }
 
         if (str_starts_with($digits, '8')) {
-            return '62' . $digits;
+            return '62'.$digits;
         }
 
         return $digits;
