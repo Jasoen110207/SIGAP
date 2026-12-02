@@ -3,41 +3,12 @@
 @section('title', 'Profil Saya')
 
 @section('content')
-<div class="card stat-card mb-4">
-    <div class="card-header bg-white fw-bold">
-        <i class="fa-solid fa-user me-1 text-primary"></i>Profil Saya
-    </div>
-    <div class="card-body">
-        <div class="row g-3">
-            <div class="col-md-3 text-center">
-                <div class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center mx-auto"
-                     style="width:72px;height:72px;font-size:1.8rem;font-weight:700;">
-                    {{ strtoupper(substr(auth()->user()->name ?? 'W', 0, 1)) }}
-                </div>
-            </div>
-            <div class="col-md-9">
-                <div class="row g-3">
-                    <div class="col-md-6">
-                        <label class="form-label text-muted small mb-1">Nama Lengkap</label>
-                        <div class="fw-semibold">{{ auth()->user()->name }}</div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label text-muted small mb-1">Email</label>
-                        <div class="fw-semibold">{{ auth()->user()->email }}</div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label text-muted small mb-1">Nomor Telepon</label>
-                        <div class="fw-semibold">{{ auth()->user()->phone ?? '-' }}</div>
-                    </div>
-                    <div class="col-md-6">
-                        <label class="form-label text-muted small mb-1">Role</label>
-                        <div class="fw-semibold">Warga</div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+@include('partials.profile-card', [
+    'roleLabel' => 'Warga',
+    'photoUpdateRoute' => 'warga.profile.photo.update',
+    'photoDestroyRoute' => 'warga.profile.photo.destroy',
+    'updateRoute' => 'warga.profile.update',
+])
 
 <div class="card stat-card">
     <div class="card-header bg-white fw-bold">
@@ -103,17 +74,11 @@
 @push('scripts')
 <script>
     document.addEventListener('DOMContentLoaded', function () {
-        const toggleButtons = document.querySelectorAll('[data-toggle-password]');
-
-        toggleButtons.forEach(function (button) {
+        document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
             button.addEventListener('click', function () {
-                const inputId = button.getAttribute('data-toggle-password');
-                const input = document.getElementById(inputId);
+                const input = document.getElementById(button.getAttribute('data-toggle-password'));
                 const icon = button.querySelector('i');
-
-                if (!input || !icon) {
-                    return;
-                }
+                if (!input || !icon) return;
 
                 const isPassword = input.type === 'password';
                 input.type = isPassword ? 'text' : 'password';

@@ -116,6 +116,7 @@
             justify-content: space-between;
             gap: .75rem;
             overflow: hidden;
+            text-decoration: none;
         }
         .admin-nav .nav-button:hover,
         .admin-nav .nav-button.active {
@@ -187,6 +188,13 @@
             display: grid;
             place-items: center;
             font-weight: 700;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .admin-user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
         .admin-content {
             flex: 1;
@@ -276,6 +284,12 @@
     @stack('styles')
 </head>
 <body>
+    @php
+        $isDashboard = request()->routeIs('dashboard');
+        $isProfile = request()->routeIs('petugas.profile*');
+        $currentUser = auth()->user();
+        $userPhoto = $currentUser->profile_photo_path ?? $currentUser->photo ?? $currentUser->avatar ?? null;
+    @endphp
     <div class="admin-shell">
         <aside class="admin-sidebar">
             <div class="brand">
@@ -288,31 +302,66 @@
                 <div class="nav-label">Navigasi</div>
                 <ul class="admin-nav">
                     <li>
-                        <button type="button" class="nav-button active" data-tab="tugas-saya" aria-selected="true">
-                            <span class="nav-label">
-                                <i class="fa-solid fa-person-digging"></i>
-                                <span class="nav-text">Tugas Saya</span>
-                            </span>
-                            <span class="badge text-bg-light text-dark rounded-pill">{{ $myReports->count() }}</span>
-                        </button>
+                        @if($isDashboard)
+                            <button type="button" class="nav-button active" data-tab="tugas-saya" aria-selected="true">
+                                <span class="nav-label">
+                                    <i class="fa-solid fa-person-digging"></i>
+                                    <span class="nav-text">Tugas Saya</span>
+                                </span>
+                                <span class="badge text-bg-light text-dark rounded-pill">{{ isset($myReports) ? $myReports->count() : 0 }}</span>
+                            </button>
+                        @else
+                            <a href="{{ route('dashboard') }}#tugas-saya" class="nav-button">
+                                <span class="nav-label">
+                                    <i class="fa-solid fa-person-digging"></i>
+                                    <span class="nav-text">Tugas Saya</span>
+                                </span>
+                            </a>
+                        @endif
                     </li>
                     <li>
-                        <button type="button" class="nav-button" data-tab="antrean-kategori" aria-selected="false">
-                            <span class="nav-label">
-                                <i class="fa-solid fa-inbox"></i>
-                                <span class="nav-text">Antrean Kategori</span>
-                            </span>
-                            <span class="badge bg-white/10 text-white rounded-pill">{{ $queueReports->count() }}</span>
-                        </button>
+                        @if($isDashboard)
+                            <button type="button" class="nav-button" data-tab="antrean-kategori" aria-selected="false">
+                                <span class="nav-label">
+                                    <i class="fa-solid fa-inbox"></i>
+                                    <span class="nav-text">Antrean Kategori</span>
+                                </span>
+                                <span class="badge bg-white/10 text-white rounded-pill">{{ isset($queueReports) ? $queueReports->count() : 0 }}</span>
+                            </button>
+                        @else
+                            <a href="{{ route('dashboard') }}#antrean-kategori" class="nav-button">
+                                <span class="nav-label">
+                                    <i class="fa-solid fa-inbox"></i>
+                                    <span class="nav-text">Antrean Kategori</span>
+                                </span>
+                            </a>
+                        @endif
                     </li>
                     <li>
-                        <button type="button" class="nav-button" data-tab="riwayat-selesai" aria-selected="false">
+                        @if($isDashboard)
+                            <button type="button" class="nav-button" data-tab="riwayat-selesai" aria-selected="false">
+                                <span class="nav-label">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    <span class="nav-text">Riwayat Selesai</span>
+                                </span>
+                                <span class="badge bg-white/10 text-white rounded-pill">{{ isset($completedReports) ? $completedReports->total() : 0 }}</span>
+                            </button>
+                        @else
+                            <a href="{{ route('dashboard') }}#riwayat-selesai" class="nav-button">
+                                <span class="nav-label">
+                                    <i class="fa-solid fa-circle-check"></i>
+                                    <span class="nav-text">Riwayat Selesai</span>
+                                </span>
+                            </a>
+                        @endif
+                    </li>
+                    <li>
+                        <a href="{{ route('petugas.profile') }}" class="nav-button {{ $isProfile ? 'active' : '' }}">
                             <span class="nav-label">
-                                <i class="fa-solid fa-circle-check"></i>
-                                <span class="nav-text">Riwayat Selesai</span>
+                                <i class="fa-solid fa-user-gear"></i>
+                                <span class="nav-text">Profil Saya</span>
                             </span>
-                            <span class="badge bg-white/10 text-white rounded-pill">{{ $completedReports->total() }}</span>
-                        </button>
+                        </a>
                     </li>
                 </ul>
             </div>
@@ -320,10 +369,14 @@
             <div class="admin-user">
                 <div class="admin-user-box">
                     <div class="admin-user-avatar">
-                        {{ strtoupper(substr(auth()->user()->name ?? 'P', 0, 1)) }}
+                        @if($userPhoto)
+                            <img src="{{ str_starts_with($userPhoto, 'http') ? $userPhoto : asset('storage/' . ltrim($userPhoto, '/')) }}" alt="Foto Profil">
+                        @else
+                            {{ strtoupper(substr($currentUser->name ?? 'P', 0, 1)) }}
+                        @endif
                     </div>
                     <div class="flex-grow-1 min-width-0">
-                        <div class="fw-semibold small text-truncate text-white">{{ auth()->user()->name ?? 'Petugas' }}</div>
+                        <div class="fw-semibold small text-truncate text-white">{{ $currentUser->name ?? 'Petugas' }}</div>
                         <div class="text-white-50 small">Petugas Lapangan</div>
                     </div>
                 </div>
@@ -366,6 +419,15 @@
     </div>
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        document.addEventListener('DOMContentLoaded', function () {
+            const hash = window.location.hash.replace('#', '');
+            if (hash) {
+                const targetBtn = document.querySelector(`.nav-button[data-tab="${hash}"]`);
+                if (targetBtn) targetBtn.click();
+            }
+        });
+    </script>
     @stack('scripts')
 </body>
 </html>

@@ -2,6 +2,13 @@
 
 @section('title', 'Dashboard Admin')
 
+@push('styles')
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+    .chart-box { position: relative; height: 280px; }
+</style>
+@endpush
+
 @section('content')
 <h4 class="fw-bold mb-3"><i class="fa-solid fa-chart-line me-2 text-primary"></i>Dashboard Admin Kelurahan</h4>
 
@@ -44,6 +51,86 @@
                 <i class="fa-solid fa-star"></i> {{ $kpi['avg_rating'] > 0 ? number_format($kpi['avg_rating'], 1) : '-' }}
             </div>
         </div></div>
+    </div>
+</div>
+
+{{-- Grafik --}}
+<div class="row g-4 mb-4">
+    <div class="col-lg-8">
+        <div class="card stat-card h-100">
+            <div class="card-header bg-white fw-bold">
+                <i class="fa-solid fa-chart-column me-1 text-primary"></i>Laporan Masuk per Bulan
+                <span class="text-muted fw-normal small ms-1">(6 bulan terakhir)</span>
+            </div>
+            <div class="card-body">
+                <div class="chart-box"><canvas id="chartMonthly"></canvas></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-4">
+        <div class="card stat-card h-100">
+            <div class="card-header bg-white fw-bold">
+                <i class="fa-solid fa-chart-pie me-1 text-primary"></i>Komposisi Status
+            </div>
+            <div class="card-body">
+                <div class="chart-box"><canvas id="chartStatus"></canvas></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="row g-4 mb-4">
+    <div class="col-lg-7">
+        <div class="card stat-card h-100">
+            <div class="card-header bg-white fw-bold">
+                <i class="fa-solid fa-chart-bar me-1 text-primary"></i>Laporan per Kategori
+            </div>
+            <div class="card-body">
+                <div class="chart-box"><canvas id="chartCategory"></canvas></div>
+            </div>
+        </div>
+    </div>
+    <div class="col-lg-5">
+        <div class="card stat-card h-100">
+            <div class="card-header bg-white fw-bold">
+                <i class="fa-solid fa-file-export me-1 text-success"></i>Ekspor Laporan
+            </div>
+            <div class="card-body">
+                <p class="small text-muted">
+                    Unduh rekap laporan untuk arsip atau laporan bulanan. Kosongkan tanggal untuk mengambil semua laporan.
+                </p>
+                <form method="GET" action="{{ route('admin.reports.export') }}" class="row g-2">
+                    <div class="col-6">
+                        <label for="export-from" class="form-label small mb-1">Dari tanggal</label>
+                        <input type="date" id="export-from" name="from" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-6">
+                        <label for="export-to" class="form-label small mb-1">Sampai tanggal</label>
+                        <input type="date" id="export-to" name="to" class="form-control form-control-sm">
+                    </div>
+                    <div class="col-12">
+                        <label for="export-status" class="form-label small mb-1">Status</label>
+                        <select id="export-status" name="status" class="form-select form-select-sm">
+                            <option value="">Semua status</option>
+                            <option value="pending">Menunggu Verifikasi</option>
+                            <option value="validated">Menunggu Petugas</option>
+                            <option value="in_progress">Sedang Dikerjakan</option>
+                            <option value="completed">Selesai</option>
+                            <option value="rejected">Ditolak</option>
+                        </select>
+                    </div>
+                    <div class="col-12 d-flex flex-wrap gap-2 mt-3">
+                        <button type="submit" class="btn btn-success btn-sm">
+                            <i class="fa-solid fa-file-excel me-1"></i>Unduh Excel (CSV)
+                        </button>
+                        <button type="submit" formaction="{{ route('admin.reports.print') }}" formtarget="_blank"
+                                class="btn btn-outline-secondary btn-sm">
+                            <i class="fa-solid fa-file-pdf me-1"></i>Cetak / PDF
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
     </div>
 </div>
 
@@ -90,10 +177,14 @@
                             <div class="small fw-medium text-wrap">{{ $report->location }}</div>
                             @if ($report->latitude && $report->longitude)
                                 <div class="mt-1">
-                                    <a class="small" target="_blank" rel="noopener"
-                                       href="https://www.google.com/maps?q={{ $report->latitude }},{{ $report->longitude }}">
+                                    <button type="button" class="btn btn-link btn-sm p-0 small"
+                                            data-bs-toggle="modal" data-bs-target="#mapModal"
+                                            data-lat="{{ $report->latitude }}"
+                                            data-lng="{{ $report->longitude }}"
+                                            data-title="{{ $report->title }}"
+                                            data-location="{{ $report->location }}">
                                         <i class="fa-solid fa-map-location-dot me-1"></i>Lihat peta
-                                    </a>
+                                    </button>
                                 </div>
                             @endif
                         </td>
@@ -211,6 +302,29 @@
     </div>
 </div>
 
+{{-- Modal Peta Lokasi --}}
+<div class="modal fade" id="mapModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title"><i class="fa-solid fa-location-dot text-danger me-1"></i>Lokasi Laporan</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="fw-semibold js-map-title"></div>
+                <div class="small text-muted mb-2 js-map-location"></div>
+                <div id="admin-map" style="height: 380px; border-radius: .5rem;"></div>
+            </div>
+            <div class="modal-footer">
+                <a href="#" target="_blank" rel="noopener" class="btn btn-outline-secondary js-map-gmaps">
+                    <i class="fa-solid fa-up-right-from-square me-1"></i>Buka di Google Maps
+                </a>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
 {{-- Modal Terima --}}
 <div class="modal fade js-action-modal" id="acceptModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
@@ -263,7 +377,10 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
+    // ===== Modal Terima / Tolak =====
     document.querySelectorAll('.js-action-modal').forEach(function (modal) {
         modal.addEventListener('show.bs.modal', function (event) {
             const button = event.relatedTarget;
@@ -275,5 +392,118 @@
             }
         });
     });
+
+    // ===== Modal Peta =====
+    (function () {
+        const mapModal = document.getElementById('mapModal');
+        let map = null;
+        let marker = null;
+        let current = null;
+
+        mapModal.addEventListener('show.bs.modal', function (event) {
+            const b = event.relatedTarget;
+            current = {
+                lat: parseFloat(b.dataset.lat),
+                lng: parseFloat(b.dataset.lng),
+            };
+            mapModal.querySelector('.js-map-title').textContent = b.dataset.title || '';
+            mapModal.querySelector('.js-map-location').textContent = b.dataset.location || '';
+            mapModal.querySelector('.js-map-gmaps').href =
+                'https://www.google.com/maps?q=' + current.lat + ',' + current.lng;
+        });
+
+        // Peta baru dibuat setelah modal tampil penuh supaya ukurannya benar
+        mapModal.addEventListener('shown.bs.modal', function () {
+            if (!current) return;
+
+            if (!map) {
+                map = L.map('admin-map');
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '&copy; OpenStreetMap'
+                }).addTo(map);
+            }
+
+            map.setView([current.lat, current.lng], 17);
+
+            if (marker) {
+                marker.setLatLng([current.lat, current.lng]);
+            } else {
+                marker = L.marker([current.lat, current.lng]).addTo(map);
+            }
+
+            map.invalidateSize();
+        });
+    })();
+
+    // ===== Grafik =====
+    (function () {
+        const chart = @json($chart);
+
+        const colors = {
+            completed: '#198754',
+            processing: '#0d6efd',
+            pending: '#f59e0b',
+            rejected: '#dc3545'
+        };
+
+        Chart.defaults.font.family = "'Plus Jakarta Sans', 'Public Sans', system-ui, sans-serif";
+
+        new Chart(document.getElementById('chartMonthly'), {
+            type: 'bar',
+            data: {
+                labels: chart.months,
+                datasets: [
+                    { label: 'Selesai', data: chart.monthly.completed, backgroundColor: colors.completed },
+                    { label: 'Diproses', data: chart.monthly.processing, backgroundColor: colors.processing },
+                    { label: 'Menunggu', data: chart.monthly.pending, backgroundColor: colors.pending },
+                    { label: 'Ditolak', data: chart.monthly.rejected, backgroundColor: colors.rejected }
+                ]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: {
+                    x: { stacked: true },
+                    y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
+                },
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+
+        new Chart(document.getElementById('chartStatus'), {
+            type: 'doughnut',
+            data: {
+                labels: ['Menunggu', 'Diproses', 'Selesai', 'Ditolak'],
+                datasets: [{
+                    data: chart.status,
+                    backgroundColor: [colors.pending, colors.processing, colors.completed, colors.rejected]
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: false,
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+
+        new Chart(document.getElementById('chartCategory'), {
+            type: 'bar',
+            data: {
+                labels: chart.categories.labels,
+                datasets: [
+                    { label: 'Total laporan', data: chart.categories.total, backgroundColor: '#1E3A5F' },
+                    { label: 'Selesai', data: chart.categories.completed, backgroundColor: colors.completed }
+                ]
+            },
+            options: {
+                indexAxis: 'y',
+                responsive: true,
+                maintainAspectRatio: false,
+                scales: { x: { beginAtZero: true, ticks: { precision: 0 } } },
+                plugins: { legend: { position: 'bottom' } }
+            }
+        });
+    })();
 </script>
 @endpush

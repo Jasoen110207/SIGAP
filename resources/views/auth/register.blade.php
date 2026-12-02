@@ -3,66 +3,135 @@
 @section('title', 'Daftar')
 
 @section('content')
-<div class="card auth-card">
-    <div class="card-body">
-        <h4 class="fw-bold mb-1">Daftar Akun Warga</h4>
-        <p class="text-muted small mb-4">Buat akun untuk mulai melaporkan masalah di lingkungan Anda.</p>
+<div class="auth-split-card">
+    <aside class="auth-split-panel auth-split-brand">
+        <div>
+            <div class="auth-brand-mark">
+                <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="Logo SIGAP">
+            </div>
+            <div class="auth-brand-title">SIGAP</div>
+            <div class="auth-brand-subtitle">Sistem Informasi Gerak Aduan Publik</div>
 
-        <form action="{{ route('register.store') }}" method="POST">
+            <ul class="auth-brand-list">
+                <li>Buat akun dengan data diri singkat, lalu langsung bisa mengirim laporan.</li>
+                <li>Laporan Anda diperiksa admin, dikerjakan petugas, dan statusnya bisa dipantau.</li>
+                <li>Setelah selesai, beri penilaian dan ulasan untuk hasil pengerjaan.</li>
+            </ul>
+        </div>
+
+        <a href="{{ url('/') }}" class="auth-back-link">← Kembali ke Halaman Utama</a>
+    </aside>
+
+    <section class="auth-split-panel auth-split-form">
+        <div class="auth-role-badge">Pendaftaran Warga / Pelapor</div>
+        <h1 class="auth-role-title">Buat Akun Warga</h1>
+        <p class="auth-role-description">
+            Buat akun untuk mulai melaporkan masalah di lingkungan Anda dan memantau penanganannya.
+        </p>
+
+        <form action="{{ route('register.store') }}" method="POST" enctype="multipart/form-data" class="auth-form">
             @csrf
+
+            <div class="text-center mb-4">
+                <div id="regAvatarInitial"
+                     class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center mx-auto"
+                     style="width:96px;height:96px;font-size:2rem;">
+                    <i class="fa-solid fa-user"></i>
+                </div>
+                <img id="regAvatarPreview" src="" alt="Preview foto"
+                     class="rounded-circle mx-auto d-block d-none"
+                     style="width:96px;height:96px;object-fit:cover;">
+
+                <input type="file" id="regPhoto" name="photo" accept="image/png,image/jpeg,image/webp" class="d-none">
+                <label for="regPhoto" class="btn btn-outline-secondary btn-sm mt-3 mb-0">
+                    <i class="fa-solid fa-camera me-1"></i>Pilih Foto Profil
+                </label>
+                <div class="form-text mt-2">JPG, PNG, atau WEBP. Maks 2 MB.</div>
+                @error('photo')
+                    <div class="text-danger small mt-1">{{ $message }}</div>
+                @enderror
+            </div>
+
             <div class="mb-3">
                 <label for="name" class="form-label">Nama Lengkap</label>
                 <input type="text" id="name" name="name" value="{{ old('name') }}"
                        class="form-control @error('name') is-invalid @enderror" required autofocus>
+                @error('name')
+                    <div class="invalid-feedback d-block mt-1">{{ $message }}</div>
+                @enderror
             </div>
-            <div class="row">
-                <div class="col-md-7 mb-3">
-                    <label for="email" class="form-label">Email</label>
-                    <input type="email" id="email" name="email" value="{{ old('email') }}"
-                           class="form-control @error('email') is-invalid @enderror" required>
-                </div>
-                <div class="col-md-5 mb-3">
-                    <label for="phone" class="form-label">No. HP</label>
-                    <input type="text" id="phone" name="phone" value="{{ old('phone') }}"
-                           class="form-control @error('phone') is-invalid @enderror" required>
-                </div>
+
+            <div class="mb-3">
+                <label for="email" class="form-label">Email</label>
+                <input type="email" id="email" name="email" value="{{ old('email') }}"
+                       class="form-control @error('email') is-invalid @enderror" required>
+                @error('email')
+                    <div class="invalid-feedback d-block mt-1">{{ $message }}</div>
+                @enderror
             </div>
+
+            <div class="mb-3">
+                <label for="phone" class="form-label">No. HP</label>
+                <input type="text" id="phone" name="phone" value="{{ old('phone') }}"
+                       class="form-control @error('phone') is-invalid @enderror" required>
+                @error('phone')
+                    <div class="invalid-feedback d-block mt-1">{{ $message }}</div>
+                @enderror
+            </div>
+
             <div class="mb-3">
                 <label for="address" class="form-label">Alamat</label>
                 <textarea id="address" name="address" rows="3"
                           class="form-control @error('address') is-invalid @enderror" required>{{ old('address') }}</textarea>
+                @error('address')
+                    <div class="invalid-feedback d-block mt-1">{{ $message }}</div>
+                @enderror
             </div>
-            <div class="row">
-                <div class="col-md-6 mb-3">
-                    <label for="password" class="form-label">Password</label>
+
+            <div class="mb-3">
+                <label for="password" class="form-label">Password</label>
+                <div class="input-group">
                     <input type="password" id="password" name="password"
                            class="form-control @error('password') is-invalid @enderror" required>
-                    <div class="form-text">Minimal 8 karakter, harus ada huruf besar, angka, dan simbol.</div>
-                    <div id="password-strength" class="small mt-2 text-muted">Kekuatan password: belum dicek.</div>
-                    <ul class="small mt-2 mb-0 ps-3 text-muted">
-                        <li data-rule="length">Panjang minimal 8 karakter</li>
-                        <li data-rule="uppercase">Minimal 1 huruf besar</li>
-                        <li data-rule="number">Minimal 1 angka</li>
-                        <li data-rule="symbol">Minimal 1 simbol</li>
-                    </ul>
+                    <button type="button" class="btn btn-outline-secondary" data-toggle-password="password" aria-label="Lihat password">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
                 </div>
-                <div class="col-md-6 mb-3">
-                    <label for="password_confirmation" class="form-label">Konfirmasi Password</label>
+                @error('password')
+                    <div class="invalid-feedback d-block mt-1">{{ $message }}</div>
+                @enderror
+                <div class="form-text">Minimal 8 karakter, harus ada huruf besar, angka, dan simbol.</div>
+                <div id="password-strength" class="small mt-2 text-muted">Kekuatan password: belum dicek.</div>
+                <ul class="small mt-2 mb-0 ps-3 text-muted">
+                    <li data-rule="length">Panjang minimal 8 karakter</li>
+                    <li data-rule="uppercase">Minimal 1 huruf besar</li>
+                    <li data-rule="number">Minimal 1 angka</li>
+                    <li data-rule="symbol">Minimal 1 simbol</li>
+                </ul>
+            </div>
+
+            <div class="mb-3">
+                <label for="password_confirmation" class="form-label">Konfirmasi Password</label>
+                <div class="input-group">
                     <input type="password" id="password_confirmation" name="password_confirmation"
                            class="form-control" required>
-                    <div id="password-match" class="small mt-2 text-muted">Belum ada konfirmasi.</div>
+                    <button type="button" class="btn btn-outline-secondary" data-toggle-password="password_confirmation" aria-label="Lihat password">
+                        <i class="fa-solid fa-eye"></i>
+                    </button>
                 </div>
+                <div id="password-match" class="small mt-2 text-muted">Belum ada konfirmasi.</div>
             </div>
-            <button type="submit" class="btn btn-primary w-100">
-                <i class="fa-solid fa-user-plus me-1"></i>Daftar
+
+            <button type="submit" class="auth-btn-primary">
+                <i class="fa-solid fa-user-plus me-2"></i>Daftar
             </button>
         </form>
 
-        <hr>
-        <p class="text-center small mb-0">
+        <div class="auth-divider">Akses</div>
+        <div class="auth-form-links text-center">
             Sudah punya akun? <a href="{{ route('login') }}">Masuk</a>
-        </p>
-    </div>
+        </div>
+    </section>
 </div>
 @endsection
 
@@ -133,6 +202,43 @@
         passwordConfirmationInput.addEventListener('input', updateConfirmationState);
         updatePasswordRules(passwordInput.value);
         updateConfirmationState();
+
+        // Preview foto profil
+        const regPhoto = document.getElementById('regPhoto');
+        const regPreview = document.getElementById('regAvatarPreview');
+        const regInitial = document.getElementById('regAvatarInitial');
+
+        if (regPhoto) {
+            regPhoto.addEventListener('change', function () {
+                const file = this.files[0];
+                if (!file) return;
+
+                if (file.size > 2 * 1024 * 1024) {
+                    alert('Ukuran foto maksimal 2 MB.');
+                    this.value = '';
+                    return;
+                }
+
+                regPreview.src = URL.createObjectURL(file);
+                regPreview.classList.remove('d-none');
+                regInitial.classList.add('d-none');
+            });
+        }
+
+        // Toggle lihat password
+        document.querySelectorAll('[data-toggle-password]').forEach(function (button) {
+            button.addEventListener('click', function () {
+                const input = document.getElementById(button.getAttribute('data-toggle-password'));
+                const icon = button.querySelector('i');
+                if (!input || !icon) return;
+
+                const isPassword = input.type === 'password';
+                input.type = isPassword ? 'text' : 'password';
+                icon.classList.toggle('fa-eye', !isPassword);
+                icon.classList.toggle('fa-eye-slash', isPassword);
+                button.setAttribute('aria-label', isPassword ? 'Sembunyikan password' : 'Lihat password');
+            });
+        });
     });
 </script>
 @endpush

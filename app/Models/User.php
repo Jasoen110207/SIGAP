@@ -9,7 +9,6 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Hash;
 
-
 class User extends Authenticatable
 {
     use HasFactory, Notifiable;
@@ -27,6 +26,7 @@ class User extends Authenticatable
         'category_id',
         'phone',
         'address',
+        'photo',
         'is_active',
         'password_changed_at',
     ];
@@ -50,11 +50,15 @@ class User extends Authenticatable
     }
 
     /**
-     * Mengecek apakah password sudah melebihi masa berlaku demo (5 detik).
-     * Digunakan untuk presentasi, bukan untuk produksi.
+     * Mengecek apakah password sudah melewati masa berlaku demo (5 detik).
+     * Digunakan untuk presentasi. Matikan lewat .env: PASSWORD_DEMO_MODE=false
      */
     public function passwordExpiredForDemo(): bool
     {
+        if (! config('sigap.password_demo_mode', true)) {
+            return false;
+        }
+
         return $this->password_changed_at !== null && $this->password_changed_at->diffInSeconds(now()) > 5;
     }
 
@@ -128,5 +132,13 @@ class User extends Authenticatable
     public function isWarga(): bool
     {
         return $this->role === self::ROLE_USER;
+    }
+
+    /**
+     * URL foto profil, atau null kalau belum upload.
+     */
+    public function getPhotoUrlAttribute(): ?string
+    {
+        return $this->photo ? asset('storage/' . $this->photo) : null;
     }
 }

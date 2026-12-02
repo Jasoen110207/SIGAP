@@ -21,8 +21,10 @@ class LandingController extends Controller
                     'completed' => 0,
                     'in_progress' => 0,
                     'avg_rating' => 0,
+                    'rated_count' => 0,
                 ],
                 'completedReports' => collect(),
+                'ratedReports' => collect(),
                 'categories' => collect(),
             ]);
         }
@@ -32,6 +34,7 @@ class LandingController extends Controller
             'completed' => Report::where('status', Report::STATUS_COMPLETED)->count(),
             'in_progress' => Report::whereIn('status', [Report::STATUS_VALIDATED, Report::STATUS_IN_PROGRESS])->count(),
             'avg_rating' => round((float) Report::whereNotNull('rating')->avg('rating'), 1),
+            'rated_count' => Report::whereNotNull('rating')->count(),
         ];
 
         $completedReports = Report::with(['category', 'user:id,name'])
@@ -41,8 +44,15 @@ class LandingController extends Controller
             ->take(7)
             ->get();
 
+        $ratedReports = Report::with(['category', 'user:id,name'])
+            ->where('status', Report::STATUS_COMPLETED)
+            ->whereNotNull('rating')
+            ->latest('updated_at')
+            ->take(6)
+            ->get();
+
         $categories = Category::orderBy('name')->get();
 
-        return view('landing', compact('stats', 'completedReports', 'categories'));
+        return view('landing', compact('stats', 'completedReports', 'ratedReports', 'categories'));
     }
 }

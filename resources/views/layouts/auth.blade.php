@@ -4,7 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'SIGAP') — Sistem Informasi & Ganti Aksi Pelaporan</title>
+    <title>@yield('title', 'SIGAP') — Sistem Informasi Gerak Aduan Publik</title>
+    <link rel="icon" type="image/png" href="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -32,13 +33,21 @@
             font-family: 'Plus Jakarta Sans', 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
         }
 
+        /* Background batik terang.
+           Angka .82 = tebal lapisan putih. Makin kecil, batik makin jelas.
+           380px = ukuran motif (gambar asli 512px, jangan dibesarkan lebih dari itu). */
         .auth-screen {
             min-height: 100vh;
             display: flex;
             flex-direction: column;
             justify-content: center;
             align-items: center;
-            background: #f8fafc;
+            background-color: #f8fafc;
+            background-image:
+                linear-gradient(rgba(255,255,255,.82), rgba(255,255,255,.82)),
+                url('/img/batik.jpeg');
+            background-size: auto, 380px;
+            background-repeat: no-repeat, repeat;
             padding: 3rem 1rem;
         }
 
@@ -60,7 +69,7 @@
             background: var(--auth-surface);
             border: 1px solid var(--auth-border);
             border-radius: 1.5rem;
-            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+            box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18);
             overflow: hidden;
         }
 
@@ -154,6 +163,24 @@
         .auth-back-link:focus-visible {
             color: #fbbf24;
             text-decoration: none;
+        }
+
+        /* Link "Kembali ke Halaman Utama" di bawah kartu (latar terang, jadi warnanya gelap) */
+        .auth-back-outside {
+            margin-top: 1.25rem;
+            padding: .5rem 1.1rem;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid var(--auth-border);
+            color: #0F294A;
+            font-weight: 600;
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.08);
+        }
+
+        .auth-back-outside:hover,
+        .auth-back-outside:focus-visible {
+            color: #0F294A;
+            background: #ffffff;
         }
 
         .auth-split-form {
@@ -337,7 +364,7 @@
             @yield('content')
 
             <div class="text-center">
-                <a href="{{ url('/') }}" class="auth-back-link">← Kembali ke Halaman Utama</a>
+                <a href="{{ url('/') }}" class="auth-back-link auth-back-outside">← Kembali ke Halaman Utama</a>
             </div>
         </div>
     </main>

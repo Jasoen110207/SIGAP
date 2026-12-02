@@ -2,6 +2,19 @@
 
 @section('title', 'Dashboard Warga')
 
+@push('styles')
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
+<style>
+    #report-map {
+        height: 240px;
+        border-radius: .75rem;
+        border: 1px solid #dfe6ee;
+        margin-top: .75rem;
+        z-index: 0;
+    }
+</style>
+@endpush
+
 @section('content')
 @php
     $statusStyles = [
@@ -66,6 +79,9 @@
                             <i class="fa-solid fa-location-crosshairs me-1"></i>Gunakan lokasi saya
                         </button>
                         <small id="geo-status" class="text-muted ms-1"></small>
+
+                        <div id="report-map" aria-label="Peta untuk menandai lokasi masalah"></div>
+                        <div class="form-text">Klik peta atau geser pin untuk menandai titik lokasi yang tepat.</div>
                     </div>
                     <div class="mb-3">
                         <label for="photo_before" class="form-label">Foto Bukti Awal</label>
@@ -289,23 +305,72 @@
 @endsection
 
 @push('scripts')
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
-    document.getElementById('btn-geo').addEventListener('click', function () {
+    (function () {
+        const latInput = document.getElementById('latitude');
+        const lngInput = document.getElementById('longitude');
         const status = document.getElementById('geo-status');
 
-        if (!navigator.geolocation) {
-            status.textContent = 'Browser tidak mendukung geolokasi.';
-            return;
+        // Titik awal peta (sekitar Kelurahan Mojosongo, Surakarta). Ubah kalau perlu.
+        const defaultCenter = [-7.5470, 110.8420];
+
+        const hasOld = latInput.value !== '' && lngInput.value !== '';
+        const start = hasOld
+            ? [parseFloat(latInput.value), parseFloat(lngInput.value)]
+            : defaultCenter;
+
+        const map = L.map('report-map').setView(start, hasOld ? 17 : 14);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '&copy; OpenStreetMap'
+        }).addTo(map);
+
+        let marker = null;
+
+        function setPoint(lat, lng, pan) {
+            latInput.value = lat.toFixed(8);
+            lngInput.value = lng.toFixed(8);
+
+            if (!marker) {
+                marker = L.marker([lat, lng], { draggable: true }).addTo(map);
+                marker.on('dragend', function (e) {
+                    const p = e.target.getLatLng();
+                    setPoint(p.lat, p.lng, false);
+                });
+            } else {
+                marker.setLatLng([lat, lng]);
+            }
+
+            if (pan) {
+                map.setView([lat, lng], Math.max(map.getZoom(), 17));
+            }
+
+            status.textContent = 'Titik lokasi tersimpan.';
         }
 
-        status.textContent = 'Mencari lokasi...';
-        navigator.geolocation.getCurrentPosition(function (pos) {
-            document.getElementById('latitude').value = pos.coords.latitude.toFixed(8);
-            document.getElementById('longitude').value = pos.coords.longitude.toFixed(8);
-            status.textContent = 'Koordinat tersimpan.';
-        }, function () {
-            status.textContent = 'Gagal mengambil lokasi.';
+        if (hasOld) {
+            setPoint(start[0], start[1], false);
+        }
+
+        map.on('click', function (e) {
+            setPoint(e.latlng.lat, e.latlng.lng, false);
         });
-    });
+
+        document.getElementById('btn-geo').addEventListener('click', function () {
+            if (!navigator.geolocation) {
+                status.textContent = 'Browser tidak mendukung geolokasi.';
+                return;
+            }
+
+            status.textContent = 'Mencari lokasi...';
+            navigator.geolocation.getCurrentPosition(function (pos) {
+                setPoint(pos.coords.latitude, pos.coords.longitude, true);
+            }, function () {
+                status.textContent = 'Gagal mengambil lokasi. Klik peta untuk menandai manual.';
+            });
+        });
+    })();
 </script>
 @endpush

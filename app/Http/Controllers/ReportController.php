@@ -5,11 +5,14 @@ namespace App\Http\Controllers;
 use App\Models\Category;
 use App\Models\Report;
 use App\Models\User;
+use App\Notifications\ReportStatusNotification;
 use App\Services\AuditLogger;
 use App\Services\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 class ReportController extends Controller
@@ -113,13 +116,81 @@ class ReportController extends Controller
             ->take(5)
             ->get();
 
+        $chart = $this->buildChartData($counts, $categoryRecap);
+
         return view('dashboard.admin', compact(
             'kpi',
             'pendingReports',
             'coveredCategoryIds',
             'categoryRecap',
-            'latestReviews'
+            'latestReviews',
+            'chart'
         ));
+    }
+
+    /**
+     * Data untuk grafik dashboard admin:
+     * - laporan per bulan (6 bulan terakhir), dipecah per status
+     * - komposisi status
+     * - laporan per kategori
+     */
+    private function buildChartData(Collection $statusCounts, Collection $categoryRecap): array
+    {
+        $start = now()->startOfMonth()->subMonths(5);
+
+        $months = [];
+        for ($i = 0; $i < 6; $i++) {
+            $month = $start->copy()->addMonths($i);
+            $months[$month->format('Y-m')] = [
+                'label' => $month->locale('id')->translatedFormat('M Y'),
+                'completed' => 0,
+                'processing' => 0,
+                'pending' => 0,
+                'rejected' => 0,
+            ];
+        }
+
+        $rows = Report::where('created_at', '>=', $start)->get(['status', 'created_at']);
+
+        foreach ($rows as $row) {
+            $key = $row->created_at->format('Y-m');
+
+            if (! isset($months[$key])) {
+                continue;
+            }
+
+            $bucket = match ($row->status) {
+                Report::STATUS_COMPLETED => 'completed',
+                Report::STATUS_VALIDATED, Report::STATUS_IN_PROGRESS => 'processing',
+                Report::STATUS_REJECTED => 'rejected',
+                default => 'pending',
+            };
+
+            $months[$key][$bucket]++;
+        }
+
+        $months = array_values($months);
+
+        return [
+            'months' => array_column($months, 'label'),
+            'monthly' => [
+                'completed' => array_column($months, 'completed'),
+                'processing' => array_column($months, 'processing'),
+                'pending' => array_column($months, 'pending'),
+                'rejected' => array_column($months, 'rejected'),
+            ],
+            'status' => [
+                (int) ($statusCounts[Report::STATUS_PENDING] ?? 0),
+                (int) (($statusCounts[Report::STATUS_VALIDATED] ?? 0) + ($statusCounts[Report::STATUS_IN_PROGRESS] ?? 0)),
+                (int) ($statusCounts[Report::STATUS_COMPLETED] ?? 0),
+                (int) ($statusCounts[Report::STATUS_REJECTED] ?? 0),
+            ],
+            'categories' => [
+                'labels' => $categoryRecap->pluck('name')->values()->all(),
+                'total' => $categoryRecap->pluck('reports_count')->map(fn ($v) => (int) $v)->values()->all(),
+                'completed' => $categoryRecap->pluck('completed_count')->map(fn ($v) => (int) $v)->values()->all(),
+            ],
+        ];
     }
 
     private function petugasDashboard(Request $request): View
@@ -207,6 +278,18 @@ class ReportController extends Controller
         $message = "*SIGAP*\n\nLaporan *{$report->title}* pada kategori *{$categoryName}* telah diterima dengan nomor tiket *#{$report->id}*.\n\nStatus saat ini: *Menunggu Verifikasi Admin*.\nTerima kasih atas partisipasi Anda dalam menjaga lingkungan.";
         WhatsAppService::sendMessage($user?->phone, $message);
 
+        $this->sendEmail(
+            $user,
+            "Laporan #{$report->id} diterima",
+            'Laporan Anda sudah kami terima dan sedang menunggu verifikasi admin.',
+            [
+                "Nomor tiket: #{$report->id}",
+                "Judul: {$report->title}",
+                "Kategori: {$categoryName}",
+                'Status saat ini: Menunggu Verifikasi.',
+            ]
+        );
+
         app(AuditLogger::class)->log(
             'report.created',
             'report',
@@ -262,6 +345,16 @@ class ReportController extends Controller
             $userMessage = "*SIGAP*\n\nLaporan *{$report->title}* telah *diverifikasi* dan diteruskan ke petugas lapangan untuk penanganan lebih lanjut.\n\nStatus saat ini: *Menunggu Petugas*.\nSilakan tunggu informasi terbaru dari tim SIGAP.";
             WhatsAppService::sendMessage($report->user?->phone, $userMessage);
 
+            $this->sendEmail(
+                $report->user,
+                "Laporan #{$report->id} telah diverifikasi",
+                'Laporan Anda sudah diverifikasi admin dan diteruskan ke petugas lapangan.',
+                [
+                    "Judul: {$report->title}",
+                    'Status saat ini: Menunggu Petugas.',
+                ]
+            );
+
             $petugasList = User::where('role', User::ROLE_PETUGAS)
                 ->where('category_id', $report->category_id)
                 ->where('is_active', true)
@@ -270,6 +363,17 @@ class ReportController extends Controller
             foreach ($petugasList as $petugas) {
                 $petugasMessage = "*Tugas Baru SIGAP*\n\nAda laporan baru dengan judul *{$report->title}* pada kategori *{$report->category->name}*.\n\nLokasi: *{$report->location}*\nStatus: *Menunggu diambil petugas*\n\nSilakan cek antrean tugas di dashboard SIGAP.";
                 WhatsAppService::sendMessage($petugas->phone, $petugasMessage);
+
+                $this->sendEmail(
+                    $petugas,
+                    "Tugas baru: {$report->title}",
+                    'Ada laporan baru di antrean kategori Anda yang menunggu diambil.',
+                    [
+                        "Judul: {$report->title}",
+                        "Kategori: {$report->category->name}",
+                        "Lokasi: {$report->location}",
+                    ]
+                );
             }
 
             app(AuditLogger::class)->log(
@@ -293,6 +397,17 @@ class ReportController extends Controller
 
         $rejectMessage = "*SIGAP*\n\nLaporan *{$report->title}* saat ini *ditolak* oleh Admin.\n\nAlasan: *{$data['rejection_note']}*\n\nSilakan periksa detail laporan Anda dan ajukan kembali jika diperlukan.";
         WhatsAppService::sendMessage($report->user?->phone, $rejectMessage);
+
+        $this->sendEmail(
+            $report->user,
+            "Laporan #{$report->id} ditolak",
+            'Mohon maaf, laporan Anda belum dapat kami proses.',
+            [
+                "Judul: {$report->title}",
+                "Alasan: {$data['rejection_note']}",
+                'Anda dapat membuat laporan baru yang lebih sesuai.',
+            ]
+        );
 
         app(AuditLogger::class)->log(
             'report.rejected',
@@ -330,6 +445,16 @@ class ReportController extends Controller
 
         $message = "*SIGAP*\n\nLaporan *{$report->title}* sedang dalam proses pengerjaan oleh petugas *{$petugas->name}*.\n\nStatus saat ini: *Sedang Dikerjakan*.\nMohon menunggu hasil pengerjaan dari tim SIGAP.";
         WhatsAppService::sendMessage($report->user?->phone, $message);
+
+        $this->sendEmail(
+            $report->user,
+            "Laporan #{$report->id} sedang dikerjakan",
+            "Petugas {$petugas->name} sedang mengerjakan laporan Anda.",
+            [
+                "Judul: {$report->title}",
+                'Status saat ini: Sedang Dikerjakan.',
+            ]
+        );
 
         app(AuditLogger::class)->log(
             'report.claimed',
@@ -407,8 +532,20 @@ class ReportController extends Controller
             'status' => Report::STATUS_COMPLETED,
         ]);
 
-        $message = "*SIGAP*\n\nLaporan *{$report->title}* telah *SELESAI* dikerjakan.\n\nSilakan buka dashboard SIGAP untuk melihat bukti foto hasil pengerjaan dan memberikan rating atas pelayanan yang telah diberikan.\n\nLink: *http://localhost:8000/dashboard*";
+        $dashboardUrl = route('dashboard');
+        $message = "*SIGAP*\n\nLaporan *{$report->title}* telah *SELESAI* dikerjakan.\n\nSilakan buka dashboard SIGAP untuk melihat bukti foto hasil pengerjaan dan memberikan rating atas pelayanan yang telah diberikan.\n\nLink: *{$dashboardUrl}*";
         WhatsAppService::sendMessage($report->user?->phone, $message);
+
+        $this->sendEmail(
+            $report->user,
+            "Laporan #{$report->id} selesai dikerjakan",
+            'Kabar baik, laporan Anda sudah selesai dikerjakan.',
+            [
+                "Judul: {$report->title}",
+                "Dikerjakan oleh: {$data['executor_name']}",
+                'Silakan buka dashboard untuk melihat foto hasil pekerjaan dan memberi penilaian 1 sampai 5.',
+            ]
+        );
 
         app(AuditLogger::class)->log(
             'report.completed',
@@ -471,5 +608,30 @@ class ReportController extends Controller
         );
 
         return back()->with('success', 'Terima kasih atas penilaian Anda!');
+    }
+
+    /**
+     * Kirim notifikasi email. Kalau gagal (SMTP belum diatur, dsb.), proses utama
+     * tetap jalan dan error dicatat di storage/logs/laravel.log.
+     *
+     * @param  string[]  $lines
+     */
+    private function sendEmail(?User $user, string $subject, string $headline, array $lines = []): void
+    {
+        if (! $user || ! $user->email) {
+            return;
+        }
+
+        try {
+            $user->notify(new ReportStatusNotification(
+                $subject,
+                $headline,
+                $lines,
+                'Buka Dashboard',
+                route('dashboard')
+            ));
+        } catch (\Throwable $e) {
+            Log::warning('Gagal mengirim email notifikasi: ' . $e->getMessage());
+        }
     }
 }

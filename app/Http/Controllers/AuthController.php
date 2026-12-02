@@ -142,13 +142,19 @@ class AuthController extends Controller
             'password' => ['required', 'confirmed', PasswordRule::min(8)->mixedCase()->numbers()->symbols()],
         ]);
 
+        // Cek riwayat password hanya kalau token valid (supaya tidak membocorkan riwayat ke orang lain).
+        $candidate = User::where('email', $request->email)->first();
+
+        if ($candidate && Password::tokenExists($candidate, $request->token)
+            && $candidate->hasUsedPassword($request->password)) {
+            return back()->withErrors([
+                'password' => 'Password baru tidak boleh sama dengan password lama atau riwayat password sebelumnya.',
+            ]);
+        }
+
         $status = Password::reset(
             $request->only('email', 'password', 'password_confirmation', 'token'),
             function (User $user, string $password) {
-                if ($user->hasUsedPassword($password)) {
-                    throw new \RuntimeException('Password baru tidak boleh sama dengan password lama atau riwayat password sebelumnya.');
-                }
-
                 $user->forceFill([
                     'password' => Hash::make($password),
                     'password_changed_at' => now(),
@@ -158,6 +164,15 @@ class AuthController extends Controller
                 $user->recordPasswordHistory($password);
 
                 event(new PasswordReset($user));
+
+                app(AuditLogger::class)->log(
+                    'auth.password_reset',
+                    'user',
+                    $user->id,
+                    'Password direset lewat tautan lupa password.',
+                    null,
+                    ['email' => $user->email]
+                );
             }
         );
 
@@ -187,6 +202,11 @@ class AuthController extends Controller
             'phone' => ['required', 'string', 'max:20'],
             'address' => ['required', 'string', 'max:255'],
             'password' => ['required', 'confirmed', PasswordRule::min(8)->mixedCase()->numbers()->symbols()],
+            'photo' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:2048'],
+        ], [
+            'photo.image' => 'File harus berupa gambar.',
+            'photo.mimes' => 'Format foto harus JPG, PNG, atau WEBP.',
+            'photo.max'   => 'Ukuran foto maksimal 2 MB.',
         ]);
 
         $user = User::create([
@@ -198,6 +218,12 @@ class AuthController extends Controller
             'password_changed_at' => now(),
             'role' => User::ROLE_USER,
         ]);
+
+        // Foto profil (opsional)
+        if ($request->hasFile('photo')) {
+            $user->photo = $request->file('photo')->store('profile-photos', 'public');
+            $user->save();
+        }
 
         $user->recordPasswordHistory($data['password']);
 

@@ -1,9 +1,12 @@
 <?php
 
 use App\Http\Controllers\AuthController;
+use App\Http\Controllers\BackupController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PetugasController;
+use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
+use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +47,9 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::get('/warga/profil', function () {
             return view('dashboard.warga-profil');
         })->name('warga.profile');
+        Route::put('/warga/profil', [ProfileController::class, 'updateData'])->name('warga.profile.update');
+        Route::post('/warga/profil/foto', [ProfileController::class, 'updatePhoto'])->name('warga.profile.photo.update');
+        Route::delete('/warga/profil/foto', [ProfileController::class, 'destroyPhoto'])->name('warga.profile.photo.destroy');
         Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
         Route::post('/reports/{report}/rate', [ReportController::class, 'rate'])->name('reports.rate');
     });
@@ -54,6 +60,24 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
 
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
+
+            // Ekspor rekap laporan (CSV / halaman cetak)
+            Route::get('/laporan/export', [ReportExportController::class, 'csv'])->name('reports.export');
+            Route::get('/laporan/cetak', [ReportExportController::class, 'print'])->name('reports.print');
+
+            // Backup data
+            Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');
+            Route::post('/backup', [BackupController::class, 'store'])->name('backup.store');
+            Route::get('/backup/{file}/download', [BackupController::class, 'download'])->name('backup.download');
+            Route::delete('/backup/{file}', [BackupController::class, 'destroy'])->name('backup.destroy');
+
+            // Profil admin
+            Route::get('/profil', function () {
+                return view('admin.profil');
+            })->name('profile');
+            Route::put('/profil', [ProfileController::class, 'updateData'])->name('profile.update');
+            Route::post('/profil/foto', [ProfileController::class, 'updatePhoto'])->name('profile.photo.update');
+            Route::delete('/profil/foto', [ProfileController::class, 'destroyPhoto'])->name('profile.photo.destroy');
             // Kelola akun petugas
             Route::get('/petugas', [PetugasController::class, 'index'])->name('petugas.index');
             Route::get('/petugas/create', [PetugasController::class, 'create'])->name('petugas.create');
@@ -69,5 +93,15 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::patch('/reports/{report}/start', [ReportController::class, 'startWork'])->name('reports.start');
         Route::patch('/reports/{report}/release', [ReportController::class, 'releaseWork'])->name('reports.release');
         Route::post('/reports/{report}/complete', [ReportController::class, 'completeWork'])->name('reports.complete');
+
+        // Profil petugas
+        Route::prefix('petugas')->name('petugas.')->group(function () {
+            Route::get('/profil', function () {
+                return view('petugas.profil');
+            })->name('profile');
+            Route::put('/profil', [ProfileController::class, 'updateData'])->name('profile.update');
+            Route::post('/profil/foto', [ProfileController::class, 'updatePhoto'])->name('profile.photo.update');
+            Route::delete('/profil/foto', [ProfileController::class, 'destroyPhoto'])->name('profile.photo.destroy');
+        });
     });
 });

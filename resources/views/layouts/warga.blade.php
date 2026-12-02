@@ -55,6 +55,7 @@
         }
         .admin-sidebar {
             width: 260px;
+            flex-shrink: 0;
             background: var(--sidebar-bg);
             border-right: 1px solid var(--sidebar-border);
             box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02);
@@ -101,9 +102,7 @@
             width: 100%;
             overflow: hidden;
         }
-        .admin-nav li {
-            width: 100%;
-        }
+        .admin-nav li { width: 100%; }
         .admin-nav a {
             display: flex;
             align-items: center;
@@ -154,12 +153,19 @@
         .admin-user-avatar {
             width: 38px;
             height: 38px;
+            flex-shrink: 0;
             border-radius: 50%;
             background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.08));
             color: var(--sidebar-text-strong);
             display: grid;
             place-items: center;
             font-weight: 700;
+            overflow: hidden;
+        }
+        .admin-user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
         .admin-content {
             flex: 1;
@@ -265,7 +271,11 @@
             <div class="admin-user">
                 <div class="admin-user-box">
                     <div class="admin-user-avatar">
-                        {{ strtoupper(substr(auth()->user()->name ?? 'W', 0, 1)) }}
+                        @if (auth()->user()->photo_url)
+                            <img src="{{ auth()->user()->photo_url }}" alt="Foto profil">
+                        @else
+                            {{ strtoupper(substr(auth()->user()->name ?? 'W', 0, 1)) }}
+                        @endif
                     </div>
                     <div class="flex-grow-1 min-width-0">
                         <div class="fw-semibold small text-truncate text-white">{{ auth()->user()->name ?? 'Warga' }}</div>

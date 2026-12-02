@@ -1,10 +1,39 @@
+@php
+    // ====== DATA KONTAK FOOTER: ubah di sini saja ======
+    $kontak = [
+        'telepon_tampil'  => '+62 89678522459',
+        'telepon_link'    => '+6289678522459',
+        'email'           => 'sigapkel@gmail.com',
+        'instagram_label' => 'Sigap_kel',
+        'instagram_url'   => 'https://instagram.com/iamtias._',
+        'website_url'     => null, // isi dengan alamat website kelurahan, kalau kosong linknya disembunyikan
+    ];
+    $isPublicLayout = request()->routeIs([
+        'landing',
+        'login',
+        'login.attempt',
+        'register',
+        'register.store',
+        'password.request',
+        'password.email',
+        'password.reset',
+        'password.update',
+        'petugas.login',
+        'petugas.login.attempt',
+        'admin.login',
+        'admin.login.attempt',
+    ]);
+    $showDashboardHeader = request()->routeIs('dashboard') && auth()->check();
+@endphp
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'SIGAP') — Sistem Informasi & Ganti Aksi Pelaporan</title>
+    <title>@yield('title', 'SIGAP') — Sistem Informasi Gerak Aduan Publik</title>
+    <link rel="icon" type="image/png" href="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -431,6 +460,18 @@
             stroke: currentColor;
         }
 
+        /* Background batik untuk footer.
+           Angka .62 dan .80 = tebal lapisan biru. Makin kecil, batik makin jelas.
+           420px = ukuran motif (gambar asli 512px, jangan dibesarkan lebih dari itu). */
+        .footer-batik {
+            background-color: #0F294A;
+            background-image:
+                linear-gradient(180deg, rgba(15,41,74,.62) 0%, rgba(11,29,53,.80) 100%),
+                url('/img/batik.jpeg');
+            background-size: auto, 420px;
+            background-repeat: no-repeat, repeat;
+        }
+
         @media (max-width: 991.98px) {
             .footer-link span,
             .footer-link {
@@ -438,27 +479,24 @@
             }
         }
     </style>
+    @if ($isPublicLayout)
+    <style>
+        /* Background batik terang di belakang konten landing.
+           Angka .82 = tebal lapisan putih. Makin kecil, batik makin jelas.
+           380px = ukuran motif (gambar asli 512px). */
+        body {
+            background-color: #f6f7f8;
+            background-image:
+                linear-gradient(rgba(255,255,255,.82), rgba(255,255,255,.82)),
+                url('/img/batik.jpeg');
+            background-size: auto, 380px;
+            background-repeat: no-repeat, repeat;
+        }
+    </style>
+    @endif
     @stack('styles')
 </head>
 <body>
-@php
-    $isPublicLayout = request()->routeIs([
-        'landing',
-        'login',
-        'login.attempt',
-        'register',
-        'register.store',
-        'password.request',
-        'password.email',
-        'password.reset',
-        'password.update',
-        'petugas.login',
-        'petugas.login.attempt',
-        'admin.login',
-        'admin.login.attempt',
-    ]);
-    $showDashboardHeader = request()->routeIs('dashboard') && auth()->check();
-@endphp
 
 @if ($showDashboardHeader)
 <header class="app-auth-header">
@@ -514,6 +552,9 @@
                 <li class="nav-item">
                     <a class="nav-link text-slate-200 hover:text-white" href="#hasil-pekerjaan" data-scroll-link aria-current="false">Capaian Kinerja</a>
                 </li>
+                <li class="nav-item">
+                    <a class="nav-link text-slate-200 hover:text-white" href="#faq" data-scroll-link aria-current="false">FAQ</a>
+                </li>
             </ul>
         </div>
     </div>
@@ -551,7 +592,7 @@
 </main>
 
 @if ($isPublicLayout)
-<footer class="bg-slate-900 text-slate-200 border-t border-slate-800" style="background: linear-gradient(180deg, #0F294A 0%, #0b1d35 100%);">
+<footer class="footer-batik border-t border-slate-800">
     <div class="container py-5 py-md-6" style="max-width: 1200px;">
         <div class="row g-4 g-lg-5 align-items-start">
             <div class="col-12 col-lg-4">
@@ -559,71 +600,72 @@
                     <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="Logo SIGAP" class="img-fluid" style="height: 58px; width: auto; object-fit: contain; flex-shrink: 0;">
                     <div>
                         <h3 class="mb-2 text-white fw-bold" style="font-size: 1.05rem; line-height: 1.4;">Platform Layanan SIGAP</h3>
-                        <p class="mb-2 !text-slate-200 text-slate-200" style="font-size: 0.9rem; line-height: 1.7; margin: 0;">Pemerintah Desa Ghuangzou</p>
-                        <p class="mb-2 !text-slate-200 text-slate-200" style="font-size: 0.9rem; line-height: 1.7; margin: 0;">Chernobyl, Ghuangzou, Taipei, China</p>
+                        <p class="mb-2 !text-slate-200 text-slate-200" style="font-size: 0.9rem; line-height: 1.7; margin: 0;">Kelurahan Mojosongo</p>
+                        <p class="mb-2 !text-slate-200 text-slate-200" style="font-size: 0.9rem; line-height: 1.7; margin: 0;">Mojosongo, Jebres, Surakarta, Jawa Tengah</p>
                         <p class="mb-0 !text-slate-200 text-slate-200 fw-semibold" style="font-size: 0.9rem; line-height: 1.7;">
-                            Kode Wilayah: <span class="!text-slate-200 text-slate-200 fw-normal">911</span>
+                            Kode Wilayah: <span class="!text-slate-200 text-slate-200 fw-normal">57127</span>
                         </p>
                     </div>
                 </div>
             </div>
 
-            <div class="col-12 col-md-6 col-lg-2">
+            <div class="col-12 col-md-6 col-lg-3">
                 <h4 class="text-white fw-bold mb-3 mb-lg-4" style="font-size: 1rem;">Hubungi Kami</h4>
                 <ul class="list-unstyled d-grid gap-3 mb-0" style="font-size: 0.9rem;">
                     <li>
-                        <a href="tel:+9188777829892" class="footer-link d-inline-flex align-items-start gap-2 !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">
-                            <svg class="flex-shrink-0 !text-slate-200 text-slate-200" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="margin-top: 2px;">
+                        <a href="tel:{{ $kontak['telepon_link'] }}" class="footer-link d-inline-flex align-items-start gap-2">
+                            <svg class="flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="margin-top: 2px;">
                                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.86 19.86 0 0 1 3.08 4.18 2 2 0 0 1 5.06 2h3a2 2 0 0 1 2 1.72l.43 2.08a2 2 0 0 1-.55 1.92L8.8 9.16a16 16 0 0 0 6.05 6.05l1.44-1.14a2 2 0 0 1 1.92-.55l2.08.43A2 2 0 0 1 22 16.92Z"/>
                             </svg>
-                            <span class="!text-slate-200 text-slate-200">+91 88777829892</span>
+                            <span>{{ $kontak['telepon_tampil'] }}</span>
                         </a>
                     </li>
                     <li>
-                        <a href="mailto:info@ghuangzoumerdeka.org" class="footer-link d-inline-flex align-items-start gap-2 !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">
-                            <svg class="flex-shrink-0 !text-slate-200 text-slate-200" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="margin-top: 2px;">
+                        <a href="mailto:{{ $kontak['email'] }}" class="footer-link d-inline-flex align-items-start gap-2">
+                            <svg class="flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="margin-top: 2px;">
                                 <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-11Z"/>
                                 <path d="m4.75 7 7.25 5.5 7.25-5.5"/>
                             </svg>
-                            <span class="!text-slate-200 text-slate-200">@ghuangmerdeka.org</span>
+                            <span>{{ $kontak['email'] }}</span>
                         </a>
                     </li>
                     <li>
-                        <a href="https://instagram.com/ghuangzoumerdeka" target="_blank" rel="noopener noreferrer" class="footer-link d-inline-flex align-items-start gap-2 !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">
-                            <svg class="flex-shrink-0 !text-slate-200 text-slate-200" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="margin-top: 2px;">
+                        <a href="{{ $kontak['instagram_url'] }}" target="_blank" rel="noopener noreferrer" class="footer-link d-inline-flex align-items-start gap-2">
+                            <svg class="flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="margin-top: 2px;">
                                 <rect x="3.5" y="3.5" width="17" height="17" rx="4"/>
                                 <circle cx="12" cy="12" r="4"/>
                                 <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
                             </svg>
-                            <span class="!text-slate-200 text-slate-200">@GhuangzouMerdeka</span>
+                            <span>{{ $kontak['instagram_label'] }}</span>
                         </a>
                     </li>
                 </ul>
             </div>
 
-            <div class="col-12 col-md-6 col-lg-3">
-                <h4 class="text-white fw-bold mb-3 mb-lg-4" style="font-size: 1rem;">Layanan Penting</h4>
+            <div class="col-12 col-md-6 col-lg-2">
+                <h4 class="text-white fw-bold mb-3 mb-lg-4" style="font-size: 1rem;">Layanan</h4>
                 <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size: 0.9rem;">
-                    <li><a href="tel:+9188777829892" class="footer-link !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">Kontak Pelayanan Desa</a></li>
-                    <li><a href="https://ghuangzoumerdeka.org" target="_blank" rel="noopener noreferrer" class="footer-link !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">Website Resmi Desa</a></li>
-                    <li><a href="https://instagram.com/ghuangzoumerdeka" target="_blank" rel="noopener noreferrer" class="footer-link !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">Instagram Desa</a></li>
-                    <li><a href="#" class="footer-link !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">Pusat Informasi Desa</a></li>
+                    <li><a href="{{ route('register') }}" class="footer-link">Buat Laporan</a></li>
+                    <li><a href="{{ route('login') }}" class="footer-link">Masuk</a></li>
+                    <li><a href="{{ url('/') }}#cara-kerjanya" class="footer-link">Prosedur Pelaporan</a></li>
+                    <li><a href="{{ url('/') }}#faq" class="footer-link">FAQ</a></li>
                 </ul>
             </div>
 
             <div class="col-12 col-md-6 col-lg-3">
                 <h4 class="text-white fw-bold mb-3 mb-lg-4" style="font-size: 1rem;">Tautan Terkait</h4>
                 <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size: 0.9rem;">
-                    <li><a href="https://ghuangzou.org" target="_blank" rel="noopener noreferrer" class="footer-link !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">Website Resmi</a></li>
-                    <li><a href="https://instagram.com/ghuangzoumerdeka" target="_blank" rel="noopener noreferrer" class="footer-link !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">Instagram @GhuangzouMerdeka</a></li>
-                    <li><a href="#" class="footer-link !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">Layanan Publik Desa</a></li>
-                    <li><a href="#" class="footer-link !text-slate-200 text-slate-200 hover:!text-amber-400 hover:text-amber-400">Informasi Pemerintahan</a></li>
+                    <li><a href="https://surakarta.go.id" target="_blank" rel="noopener noreferrer" class="footer-link">Pemerintah Kota Surakarta</a></li>
+                    @if (!empty($kontak['website_url']))
+                        <li><a href="{{ $kontak['website_url'] }}" target="_blank" rel="noopener noreferrer" class="footer-link">Website Kelurahan</a></li>
+                    @endif
+                    <li><a href="{{ $kontak['instagram_url'] }}" target="_blank" rel="noopener noreferrer" class="footer-link">Instagram</a></li>
                 </ul>
             </div>
         </div>
 
         <div class="border-top border-slate-800 mt-4 pt-4 text-center small !text-slate-200 text-slate-200" style="letter-spacing: 0.01em;">
-            © 2026 Platform SIGAP — Sistem Informasi Pengaduan Masyarakat
+            © 2026 Platform SIGAP — Sistem Informasi Gerak Aduan Publik
         </div>
     </div>
 

@@ -154,12 +154,19 @@
         .admin-user-avatar {
             width: 38px;
             height: 38px;
+            flex-shrink: 0;
             border-radius: 50%;
             background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.08));
             color: var(--sidebar-text-strong);
             display: grid;
             place-items: center;
             font-weight: 700;
+            overflow: hidden;
+        }
+        .admin-user-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
         }
         .admin-content {
             flex: 1;
@@ -288,13 +295,27 @@
                             <span class="nav-text">Log Aktivitas</span>
                         </a>
                     </li>
+                    <li>
+                        <a href="{{ route('admin.profile') }}" class="{{ request()->routeIs('admin.profile*') ? 'active' : '' }}">
+                            <span class="nav-text">Profil Saya</span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('admin.backup.index') }}" class="{{ request()->routeIs('admin.backup.*') ? 'active' : '' }}">
+                            <span class="nav-text">Backup Data</span>
+                        </a>
+                    </li>
                 </ul>
             </div>
 
             <div class="admin-user">
                 <div class="admin-user-box">
                     <div class="admin-user-avatar">
-                        {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
+                        @if (auth()->user()->photo_url)
+                            <img src="{{ auth()->user()->photo_url }}" alt="Foto profil">
+                        @else
+                            {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
+                        @endif
                     </div>
                     <div class="flex-grow-1 min-width-0">
                         <div class="fw-semibold small text-truncate text-white">{{ auth()->user()->name ?? 'Admin' }}</div>

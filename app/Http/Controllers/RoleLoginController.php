@@ -3,14 +3,20 @@
 namespace App\Http\Controllers;
 
 use App\Models\User;
+use App\Services\AuditLogger;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 class RoleLoginController extends Controller
 {
+    private const MAX_ATTEMPTS = 5;
+    private const DECAY_SECONDS = 60;
+
     /**
      * Menampilkan halaman login sesuai role.
      */
@@ -19,12 +25,6 @@ class RoleLoginController extends Controller
         $role = $this->normalizeRole($role, $request);
 
         if (Auth::check()) {
-            $user = Auth::user();
-
-            if ($user instanceof User && $user->role === $role) {
-                return redirect()->route('dashboard');
-            }
-
             return redirect()->route('dashboard');
         }
 
@@ -61,64 +61,93 @@ class RoleLoginController extends Controller
             'login_token' => ['nullable', 'string', 'max:255'],
         ]);
 
+        $email = Str::lower($validated['email']);
+        $throttleKey = $role . '|' . $email . '|' . $request->ip();
+
+        // Batasi percobaan login berulang (mencegah tebak-tebak password).
+        if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
+            $seconds = RateLimiter::availableIn($throttleKey);
+
+            $this->audit('auth.login_blocked', null, 'Login diblokir sementara karena terlalu banyak percobaan.', $email, $role, $request);
+
+            return back()
+                ->withErrors(['email' => "Terlalu banyak percobaan masuk. Coba lagi dalam {$seconds} detik."])
+                ->onlyInput('email');
+        }
+
         $user = User::where('email', $validated['email'])
             ->where('role', $role)
             ->first();
 
-        if ($role === User::ROLE_PETUGAS) {
-            $tokenValid = false;
-
-            if ($user instanceof User && filled($user->login_token) && ! empty($validated['login_token'])) {
-                $tokenValid = $user->login_token === $validated['login_token']
-                    || Hash::check((string) $validated['login_token'], (string) $user->login_token);
-            }
-
-            if (! $tokenValid) {
-                return back()
-                    ->withErrors(['email' => 'Email, password, atau akses tidak sesuai untuk halaman ini.'])
-                    ->onlyInput('email');
-            }
+        // 1. Password harus cocok.
+        if (! $user instanceof User || ! Hash::check((string) $validated['password'], (string) $user->password)) {
+            return $this->fail($throttleKey, $user, 'Email atau password salah.', $email, $role, $request);
         }
 
-        $credentials = [
-            'email' => $validated['email'],
-            'password' => $validated['password'],
-            'role' => $role,
-            'is_active' => true,
-        ];
+        // 2. Akun harus aktif.
+        if (! $user->is_active) {
+            RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
+            $this->audit('auth.login_failed', $user, 'Login ditolak karena akun dinonaktifkan.', $email, $role, $request);
 
-        if ($role === User::ROLE_PETUGAS) {
-            $credentials['login_token'] = $validated['login_token'] ?? '';
-        }
-
-        $authenticated = Auth::attempt($credentials, $request->boolean('remember'));
-
-        if (! $authenticated && $user instanceof User) {
-            $passwordMatches = Hash::check((string) $validated['password'], (string) $user->password);
-
-            if ($passwordMatches) {
-                Auth::login($user, $request->boolean('remember'));
-                $authenticated = true;
-            }
-        }
-
-        if (! $authenticated) {
             return back()
-                ->withErrors(['email' => 'Email, password, atau akses tidak sesuai untuk halaman ini.'])
+                ->withErrors(['email' => 'Akun Anda dinonaktifkan. Silakan hubungi admin kelurahan.'])
                 ->onlyInput('email');
         }
 
+        // 3. Petugas wajib memasukkan token login yang sesuai.
+        if ($role === User::ROLE_PETUGAS) {
+            $token = (string) ($validated['login_token'] ?? '');
+            $stored = (string) $user->login_token;
+
+            $tokenValid = $token !== '' && $stored !== '' && (
+                hash_equals($stored, $token) || Hash::check($token, $stored)
+            );
+
+            if (! $tokenValid) {
+                return $this->fail($throttleKey, $user, 'Token login petugas tidak sesuai.', $email, $role, $request);
+            }
+        }
+
+        RateLimiter::clear($throttleKey);
+
+        Auth::login($user, $request->boolean('remember'));
         $request->session()->regenerate();
 
-        $loggedInUser = Auth::user();
+        $this->audit('auth.login', $user, 'Login berhasil.', $email, $role, $request);
 
-        if ($loggedInUser instanceof User && $loggedInUser->passwordExpiredForDemo()) {
+        if ($user->passwordExpiredForDemo()) {
             return redirect()->route('password.change')
                 ->with('error', 'Password Anda sudah melewati masa berlaku demo 5 detik. Silakan ganti password terlebih dahulu.');
         }
 
         return redirect()->intended(route('dashboard'))
-            ->with('success', 'Selamat datang kembali, ' . $loggedInUser->name . '!');
+            ->with('success', 'Selamat datang kembali, ' . $user->name . '!');
+    }
+
+    /**
+     * Catat percobaan gagal dan kembalikan pesan umum (tidak membocorkan mana yang salah).
+     */
+    private function fail(string $throttleKey, ?User $user, string $reason, string $email, string $role, Request $request): RedirectResponse
+    {
+        RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
+
+        $this->audit('auth.login_failed', $user, 'Login gagal: ' . $reason, $email, $role, $request);
+
+        return back()
+            ->withErrors(['email' => 'Email, password, atau akses tidak sesuai untuk halaman ini.'])
+            ->onlyInput('email');
+    }
+
+    private function audit(string $action, ?User $user, string $description, string $email, string $role, Request $request): void
+    {
+        app(AuditLogger::class)->log(
+            $action,
+            'user',
+            $user?->id,
+            $description,
+            null,
+            ['email' => $email, 'role_halaman' => $role, 'ip_address' => $request->ip()]
+        );
     }
 
     protected function normalizeRole(string $role, Request $request): string
