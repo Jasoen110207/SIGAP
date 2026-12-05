@@ -2,115 +2,97 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Rekap Laporan SIGAP</title>
+    <title>Rekap Laporan Warga — SIGAP</title>
     <style>
-        @page { size: A4 landscape; margin: 12mm; }
-
         * { box-sizing: border-box; }
-
         body {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #111827;
             margin: 0;
-            padding: 24px;
-            font-family: 'Segoe UI', Arial, sans-serif;
+            padding: 20px;
             font-size: 12px;
-            color: #0f172a;
-            background: #fff;
         }
-
         .toolbar {
             display: flex;
-            gap: 8px;
-            margin-bottom: 20px;
-        }
-
-        .toolbar button,
-        .toolbar a {
-            padding: 8px 16px;
-            border-radius: 8px;
-            border: 1px solid #0F294A;
-            background: #0F294A;
-            color: #fff;
-            font-size: 13px;
-            font-weight: 600;
-            text-decoration: none;
-            cursor: pointer;
-        }
-
-        .toolbar a {
-            background: #fff;
-            color: #0F294A;
-        }
-
-        h1 { margin: 0; font-size: 20px; color: #0F294A; }
-        .meta { margin: 4px 0 16px; color: #475569; }
-
-        .summary {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 8px;
+            justify-content: space-between;
+            align-items: center;
+            background: #f1f5f9;
+            padding: 10px 14px;
+            border-radius: 6px;
             margin-bottom: 16px;
         }
-
-        .summary div {
-            border: 1px solid #e2e8f0;
-            border-radius: 8px;
-            padding: 8px 10px;
+        .btn {
+            background: #0F294A;
+            color: #fff;
+            border: 0;
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
         }
-
-        .summary strong { display: block; font-size: 18px; }
-        .summary span { color: #64748b; font-size: 11px; }
-
+        h1 { font-size: 18px; margin: 0 0 4px; }
+        .sub { color: #4b5563; margin-bottom: 14px; }
+        .summary {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 14px;
+        }
+        .summary div {
+            border: 1px solid #d1d5db;
+            padding: 6px 10px;
+            border-radius: 4px;
+        }
         table { width: 100%; border-collapse: collapse; }
-        th, td { border: 1px solid #cbd5e1; padding: 6px 8px; text-align: left; vertical-align: top; }
-        th { background: #0F294A; color: #fff; font-size: 11px; }
-        tr:nth-child(even) td { background: #f8fafc; }
-        tr { page-break-inside: avoid; }
-
-        .empty { padding: 24px; text-align: center; color: #64748b; }
+        th, td {
+            border: 1px solid #d1d5db;
+            padding: 6px 8px;
+            text-align: left;
+            vertical-align: top;
+        }
+        th { background: #f3f4f6; }
+        .empty { text-align: center; color: #6b7280; padding: 24px; }
 
         @media print {
+            .toolbar { display: none; }
             body { padding: 0; }
-            .no-print { display: none !important; }
-            th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
         }
     </style>
 </head>
 <body>
-    <div class="toolbar no-print">
-        <button type="button" onclick="window.print()">Cetak / Simpan sebagai PDF</button>
-        <a href="{{ route('dashboard') }}">Kembali ke Dashboard</a>
+    <div class="toolbar">
+        <span>Gunakan tombol Cetak lalu pilih <strong>Simpan sebagai PDF</strong> bila ingin file PDF.</span>
+        <button type="button" class="btn" onclick="window.print()">Cetak / Simpan PDF</button>
     </div>
 
-    <h1>Rekapitulasi Laporan SIGAP</h1>
-    <div class="meta">
-        Periode:
-        {{ !empty($filters['from']) ? \Carbon\Carbon::parse($filters['from'])->format('d/m/Y') : 'awal' }}
-        s.d.
-        {{ !empty($filters['to']) ? \Carbon\Carbon::parse($filters['to'])->format('d/m/Y') : 'sekarang' }}
-        @if (!empty($filters['status']))
-            &middot; Status: {{ (new \App\Models\Report(['status' => $filters['status']]))->status_label }}
+    <h1>Rekapitulasi Pengaduan Warga — SIGAP</h1>
+    <div class="sub">
+        Dicetak oleh {{ auth()->user()->name }} pada {{ now()->format('d/m/Y H:i') }}
+        @if (! empty($filters['from']) || ! empty($filters['to']))
+            · Periode {{ $filters['from'] ?? '...' }} s.d. {{ $filters['to'] ?? '...' }}
         @endif
-        &middot; Dicetak oleh {{ auth()->user()->name }} pada {{ now()->format('d/m/Y H:i') }}
+        @if (! empty($filters['status']))
+            · Status: {{ strtoupper($filters['status']) }}
+        @endif
     </div>
 
     <div class="summary">
-        <div><strong>{{ $summary['total'] }}</strong><span>Total laporan</span></div>
-        <div><strong>{{ $summary['pending'] }}</strong><span>Menunggu verifikasi</span></div>
-        <div><strong>{{ $summary['processing'] }}</strong><span>Diproses</span></div>
-        <div><strong>{{ $summary['completed'] }}</strong><span>Selesai</span></div>
-        <div><strong>{{ $summary['rejected'] }}</strong><span>Ditolak</span></div>
-        <div><strong>{{ $summary['avg_rating'] > 0 ? number_format($summary['avg_rating'], 1) : '-' }}</strong><span>Rating rata-rata</span></div>
+        <div>Total: <strong>{{ $summary['total'] }}</strong></div>
+        <div>Menunggu: <strong>{{ $summary['pending'] }}</strong></div>
+        <div>Diproses: <strong>{{ $summary['processing'] }}</strong></div>
+        <div>Selesai: <strong>{{ $summary['completed'] }}</strong></div>
+        <div>Ditolak: <strong>{{ $summary['rejected'] }}</strong></div>
+        <div>Rata-rata rating: <strong>{{ $summary['avg_rating'] ?: '-' }}</strong></div>
     </div>
 
     @if ($reports->isEmpty())
-        <div class="empty">Tidak ada laporan pada periode ini.</div>
+        <div class="empty">Tidak ada laporan pada filter ini.</div>
     @else
         <table>
             <thead>
                 <tr>
                     <th>No</th>
-                    <th>Tiket</th>
+                    <th>No. Aduan</th>
                     <th>Tanggal</th>
                     <th>Judul</th>
                     <th>Kategori</th>
@@ -125,7 +107,7 @@
                 @foreach ($reports as $report)
                     <tr>
                         <td>{{ $loop->iteration }}</td>
-                        <td>#{{ $report->id }}</td>
+                        <td>{{ $report->report_code }}</td>
                         <td>{{ $report->created_at->format('d/m/Y') }}</td>
                         <td>{{ $report->title }}</td>
                         <td>{{ $report->category?->name }}</td>

@@ -26,14 +26,14 @@ class ReportExportController extends Controller
             fwrite($out, "\xEF\xBB\xBF");
 
             fputcsv($out, [
-                'No. Tiket', 'Tanggal', 'Judul', 'Kategori', 'Pelapor', 'Lokasi',
+                'No. Aduan', 'Tanggal', 'Judul', 'Kategori', 'Pelapor', 'Lokasi',
                 'Status', 'Petugas', 'Eksekutor', 'Rating', 'Ulasan',
             ], ';', '"', '\\');
 
             $query->chunk(200, function ($reports) use ($out) {
                 foreach ($reports as $report) {
                     fputcsv($out, [
-                        '#' . $report->id,
+                        $report->report_code,
                         $report->created_at->format('d/m/Y H:i'),
                         $this->safe($report->title),
                         $this->safe($report->category?->name),

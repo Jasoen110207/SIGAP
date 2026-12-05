@@ -134,6 +134,55 @@ class ReportController extends Controller
     }
 
     /**
+     * Halaman arsip seluruh laporan lintas status untuk Admin.
+     */
+    public function adminReports(Request $request): View
+    {
+        $categories = Category::orderBy('name')->get();
+        $status = $request->query('status', '');
+        $categoryId = $request->query('category_id', '');
+        $search = trim((string) $request->query('q', ''));
+
+        $query = Report::with(['user:id,name,phone', 'category:id,name', 'petugas:id,name'])
+            ->latest('id');
+
+        if ($status !== '' && in_array($status, [
+            Report::STATUS_PENDING,
+            Report::STATUS_VALIDATED,
+            Report::STATUS_IN_PROGRESS,
+            Report::STATUS_COMPLETED,
+            Report::STATUS_REJECTED,
+        ], true)) {
+            $query->where('status', $status);
+        }
+
+        if ($categoryId !== '' && ctype_digit((string) $categoryId)) {
+            $query->where('category_id', (int) $categoryId);
+        }
+
+        if ($search !== '') {
+            $numericPart = ltrim($search, '#');
+            if (preg_match('/^SGP-\d{4}-(\d+)$/i', $search, $matches)) {
+                $numericPart = ltrim($matches[1], '0');
+            }
+
+            $query->where(function ($q) use ($search, $numericPart) {
+                $q->where('title', 'like', "%{$search}%")
+                  ->orWhere('location', 'like', "%{$search}%")
+                  ->orWhereHas('user', fn ($u) => $u->where('name', 'like', "%{$search}%"));
+
+                if ($numericPart !== '' && ctype_digit($numericPart)) {
+                    $q->orWhere('id', (int) $numericPart);
+                }
+            });
+        }
+
+        $reports = $query->paginate(10)->withQueryString();
+
+        return view('admin.reports-index', compact('reports', 'categories', 'status', 'categoryId', 'search'));
+    }
+
+    /**
      * Data untuk grafik dashboard admin:
      * - laporan per bulan (6 bulan terakhir), dipecah per status
      * - komposisi status
@@ -280,15 +329,15 @@ class ReportController extends Controller
 
         $user = $request->user();
         $categoryName = $report->category?->name ?? 'kategori terkait';
-        $message = "*SIGAP*\n\nLaporan *{$report->title}* pada kategori *{$categoryName}* telah diterima dengan nomor tiket *#{$report->id}*.\n\nStatus saat ini: *Menunggu Verifikasi Admin*.\nTerima kasih atas partisipasi Anda dalam menjaga lingkungan.";
+        $message = "*SIGAP*\n\nLaporan *{$report->title}* pada kategori *{$categoryName}* telah diterima dengan nomor aduan *{$report->report_code}*.\n\nStatus saat ini: *Menunggu Verifikasi Admin*.\nTerima kasih atas partisipasi Anda dalam menjaga lingkungan.";
         WhatsAppService::sendMessage($user?->phone, $message);
 
         $this->sendEmail(
             $user,
-            "Laporan #{$report->id} diterima",
+            "Laporan {$report->report_code} diterima",
             'Laporan Anda sudah kami terima dan sedang menunggu verifikasi admin.',
             [
-                "Nomor tiket: #{$report->id}",
+                "No. Aduan: {$report->report_code}",
                 "Judul: {$report->title}",
                 "Kategori: {$categoryName}",
                 'Status saat ini: Menunggu Verifikasi.',
@@ -302,6 +351,7 @@ class ReportController extends Controller
             'Laporan dibuat oleh warga.',
             null,
             [
+                'report_code' => $report->report_code,
                 'title' => $report->title,
                 'category_id' => $report->category_id,
                 'location' => $report->location,
@@ -309,13 +359,11 @@ class ReportController extends Controller
         );
 
         return redirect()->route('dashboard')
-            ->with('success', 'Laporan berhasil dikirim dan menunggu verifikasi admin.');
+            ->with('success', "Laporan berhasil dikirim dengan No. Aduan {$report->report_code} dan sedang menunggu verifikasi admin.");
     }
 
     /**
      * Admin memvalidasi atau menolak laporan.
-     * Laporan yang disetujui (VALIDATED) masuk antrean petugas yang memiliki
-     * category_id sama, menunggu diambil oleh salah satu petugas.
      */
     public function verify(Request $request, Report $report): RedirectResponse
     {
@@ -347,14 +395,15 @@ class ReportController extends Controller
                 'rejection_note' => null,
             ]);
 
-            $userMessage = "*SIGAP*\n\nLaporan *{$report->title}* telah *diverifikasi* dan diteruskan ke petugas lapangan untuk penanganan lebih lanjut.\n\nStatus saat ini: *Menunggu Petugas*.\nSilakan tunggu informasi terbaru dari tim SIGAP.";
+            $userMessage = "*SIGAP*\n\nLaporan *{$report->title}* ({$report->report_code}) telah *diverifikasi* dan diteruskan ke petugas lapangan untuk penanganan lebih lanjut.\n\nStatus saat ini: *Menunggu Petugas*.\nSilakan tunggu informasi terbaru dari tim SIGAP.";
             WhatsAppService::sendMessage($report->user?->phone, $userMessage);
 
             $this->sendEmail(
                 $report->user,
-                "Laporan #{$report->id} telah diverifikasi",
+                "Laporan {$report->report_code} telah diverifikasi",
                 'Laporan Anda sudah diverifikasi admin dan diteruskan ke petugas lapangan.',
                 [
+                    "No. Aduan: {$report->report_code}",
                     "Judul: {$report->title}",
                     'Status saat ini: Menunggu Petugas.',
                 ]
@@ -366,14 +415,15 @@ class ReportController extends Controller
                 ->get();
 
             foreach ($petugasList as $petugas) {
-                $petugasMessage = "*Tugas Baru SIGAP*\n\nAda laporan baru dengan judul *{$report->title}* pada kategori *{$report->category->name}*.\n\nLokasi: *{$report->location}*\nStatus: *Menunggu diambil petugas*\n\nSilakan cek antrean tugas di dashboard SIGAP.";
+                $petugasMessage = "*Tugas Baru SIGAP*\n\nAda laporan baru ({$report->report_code}) dengan judul *{$report->title}* pada kategori *{$report->category->name}*.\n\nLokasi: *{$report->location}*\nStatus: *Menunggu diambil petugas*\n\nSilakan cek antrean tugas di dashboard SIGAP.";
                 WhatsAppService::sendMessage($petugas->phone, $petugasMessage);
 
                 $this->sendEmail(
                     $petugas,
-                    "Tugas baru: {$report->title}",
+                    "Tugas baru ({$report->report_code}): {$report->title}",
                     'Ada laporan baru di antrean kategori Anda yang menunggu diambil.',
                     [
+                        "No. Aduan: {$report->report_code}",
                         "Judul: {$report->title}",
                         "Kategori: {$report->category->name}",
                         "Lokasi: {$report->location}",
@@ -390,7 +440,7 @@ class ReportController extends Controller
                 ['status' => $report->status]
             );
 
-            return back()->with('success', 'Laporan #' . $report->id . ' disetujui dan masuk antrean petugas '
+            return back()->with('success', 'Laporan ' . $report->report_code . ' disetujui dan masuk antrean petugas '
                 . $report->category->name . '.');
         }
 
@@ -400,14 +450,15 @@ class ReportController extends Controller
             'rejection_note' => $data['rejection_note'],
         ]);
 
-        $rejectMessage = "*SIGAP*\n\nLaporan *{$report->title}* saat ini *ditolak* oleh Admin.\n\nAlasan: *{$data['rejection_note']}*\n\nSilakan periksa detail laporan Anda dan ajukan kembali jika diperlukan.";
+        $rejectMessage = "*SIGAP*\n\nLaporan *{$report->title}* ({$report->report_code}) saat ini *ditolak* oleh Admin.\n\nAlasan: *{$data['rejection_note']}*\n\nSilakan periksa detail laporan Anda dan ajukan kembali jika diperlukan.";
         WhatsAppService::sendMessage($report->user?->phone, $rejectMessage);
 
         $this->sendEmail(
             $report->user,
-            "Laporan #{$report->id} ditolak",
+            "Laporan {$report->report_code} ditolak",
             'Mohon maaf, laporan Anda belum dapat kami proses.',
             [
+                "No. Aduan: {$report->report_code}",
                 "Judul: {$report->title}",
                 "Alasan: {$data['rejection_note']}",
                 'Anda dapat membuat laporan baru yang lebih sesuai.',
@@ -423,13 +474,11 @@ class ReportController extends Controller
             ['status' => $report->status, 'rejection_note' => $data['rejection_note']]
         );
 
-        return back()->with('success', 'Laporan #' . $report->id . ' ditolak (REJECTED).');
+        return back()->with('success', 'Laporan ' . $report->report_code . ' ditolak.');
     }
 
     /**
      * Petugas mengambil (mengunci) laporan VALIDATED pada kategorinya.
-     * Memakai update bersyarat sehingga hanya SATU petugas yang berhasil,
-     * walaupun dua petugas menekan tombol hampir bersamaan.
      */
     public function startWork(Request $request, Report $report): RedirectResponse
     {
@@ -448,14 +497,15 @@ class ReportController extends Controller
             return back()->with('error', 'Laporan ini sudah diambil petugas lain atau tidak tersedia.');
         }
 
-        $message = "*SIGAP*\n\nLaporan *{$report->title}* sedang dalam proses pengerjaan oleh petugas *{$petugas->name}*.\n\nStatus saat ini: *Sedang Dikerjakan*.\nMohon menunggu hasil pengerjaan dari tim SIGAP.";
+        $message = "*SIGAP*\n\nLaporan *{$report->title}* ({$report->report_code}) sedang dalam proses pengerjaan oleh petugas *{$petugas->name}*.\n\nStatus saat ini: *Sedang Dikerjakan*.\nMohon menunggu hasil pengerjaan dari tim SIGAP.";
         WhatsAppService::sendMessage($report->user?->phone, $message);
 
         $this->sendEmail(
             $report->user,
-            "Laporan #{$report->id} sedang dikerjakan",
+            "Laporan {$report->report_code} sedang dikerjakan",
             "Petugas {$petugas->name} sedang mengerjakan laporan Anda.",
             [
+                "No. Aduan: {$report->report_code}",
                 "Judul: {$report->title}",
                 'Status saat ini: Sedang Dikerjakan.',
             ]
@@ -470,11 +520,11 @@ class ReportController extends Controller
             ['status' => Report::STATUS_IN_PROGRESS, 'petugas_id' => $petugas->id]
         );
 
-        return back()->with('success', 'Laporan #' . $report->id . ' kini Anda kerjakan.');
+        return back()->with('success', 'Laporan ' . $report->report_code . ' kini Anda kerjakan.');
     }
 
     /**
-     * Petugas melepas laporan miliknya kembali ke antrean (misalnya berhalangan).
+     * Petugas melepas laporan miliknya kembali ke antrean.
      */
     public function releaseWork(Request $request, Report $report): RedirectResponse
     {
@@ -505,7 +555,7 @@ class ReportController extends Controller
             ['status' => $report->status, 'petugas_id' => $report->petugas_id]
         );
 
-        return back()->with('success', 'Laporan #' . $report->id . ' dikembalikan ke antrean.');
+        return back()->with('success', 'Laporan ' . $report->report_code . ' dikembalikan ke antrean.');
     }
 
     /**
@@ -538,14 +588,15 @@ class ReportController extends Controller
         ]);
 
         $dashboardUrl = route('dashboard');
-        $message = "*SIGAP*\n\nLaporan *{$report->title}* telah *SELESAI* dikerjakan.\n\nSilakan buka dashboard SIGAP untuk melihat bukti foto hasil pengerjaan dan memberikan rating atas pelayanan yang telah diberikan.\n\nLink: *{$dashboardUrl}*";
+        $message = "*SIGAP*\n\nLaporan *{$report->title}* ({$report->report_code}) telah *SELESAI* dikerjakan.\n\nSilakan buka dashboard SIGAP untuk melihat bukti foto hasil pengerjaan dan memberikan rating atas pelayanan yang telah diberikan.\n\nLink: *{$dashboardUrl}*";
         WhatsAppService::sendMessage($report->user?->phone, $message);
 
         $this->sendEmail(
             $report->user,
-            "Laporan #{$report->id} selesai dikerjakan",
+            "Laporan {$report->report_code} selesai dikerjakan",
             'Kabar baik, laporan Anda sudah selesai dikerjakan.',
             [
+                "No. Aduan: {$report->report_code}",
                 "Judul: {$report->title}",
                 "Dikerjakan oleh: {$data['executor_name']}",
                 'Silakan buka dashboard untuk melihat foto hasil pekerjaan dan memberi penilaian 1 sampai 5.',
@@ -566,7 +617,7 @@ class ReportController extends Controller
             ]
         );
 
-        return back()->with('success', 'Laporan #' . $report->id . ' ditandai selesai.');
+        return back()->with('success', 'Laporan ' . $report->report_code . ' ditandai selesai.');
     }
 
     private function authorizeCategory(User $petugas, Report $report): void

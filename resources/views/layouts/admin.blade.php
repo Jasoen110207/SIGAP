@@ -286,6 +286,11 @@
                         </a>
                     </li>
                     <li>
+                        <a href="{{ route('admin.reports.index') }}" class="{{ request()->routeIs('admin.reports.index') ? 'active' : '' }}">
+                            <span class="nav-text">Data Laporan</span>
+                        </a>
+                    </li>
+                    <li>
                         <a href="{{ route('admin.petugas.index') }}" class="{{ request()->routeIs('admin.petugas.*') ? 'active' : '' }}">
                             <span class="nav-text">Kelola Petugas</span>
                         </a>

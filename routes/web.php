@@ -60,7 +60,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
 
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
-
+            Route::get('/laporan', [ReportController::class, 'adminReports'])->name('reports.index');
+            Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
             // Ekspor rekap laporan (CSV / halaman cetak)
             Route::get('/laporan/export', [ReportExportController::class, 'csv'])->name('reports.export');
             Route::get('/laporan/cetak', [ReportExportController::class, 'print'])->name('reports.print');

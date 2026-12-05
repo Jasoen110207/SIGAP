@@ -53,6 +53,13 @@ class Report extends Model
         return $this->belongsTo(User::class, 'petugas_id');
     }
 
+    public function getReportCodeAttribute(): string
+    {
+        $year = $this->created_at ? $this->created_at->format('Y') : now()->format('Y');
+
+        return sprintf('SGP-%s-%04d', $year,$this->id);
+    }
+
     public function getStatusLabelAttribute(): string
     {
         return match ($this->status) {

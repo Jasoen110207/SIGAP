@@ -2,181 +2,144 @@
 <html lang="id">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Cetak Laporan #{{ $report->id }} — SIGAP</title>
+    <title>Cetak Laporan {{ $report->report_code }} — SIGAP</title>
     <style>
-        @page { size: A4 portrait; margin: 14mm; }
-
         * { box-sizing: border-box; }
-
         body {
+            font-family: Arial, Helvetica, sans-serif;
+            color: #111827;
             margin: 0;
             padding: 24px;
-            font-family: 'Segoe UI', Arial, sans-serif;
             font-size: 12px;
-            color: #0f172a;
-            background: #fff;
             line-height: 1.5;
         }
-
         .toolbar {
             display: flex;
-            gap: 8px;
-            margin-bottom: 20px;
+            justify-content: space-between;
+            align-items: center;
+            background: #f1f5f9;
+            padding: 10px 14px;
+            border-radius: 6px;
+            margin-bottom: 18px;
         }
-
-        .toolbar button,
-        .toolbar a {
-            padding: 8px 16px;
-            border-radius: 8px;
-            border: 1px solid #0F294A;
+        .btn {
             background: #0F294A;
             color: #fff;
-            font-size: 13px;
-            font-weight: 600;
-            text-decoration: none;
+            border: 0;
+            padding: 8px 14px;
+            border-radius: 4px;
             cursor: pointer;
+            font-weight: 600;
         }
-
-        .toolbar a {
-            background: #fff;
-            color: #0F294A;
-        }
-
         .doc-header {
-            border-bottom: 3px solid #0F294A;
-            padding-bottom: 12px;
-            margin-bottom: 18px;
+            border-bottom: 2px solid #0F294A;
+            padding-bottom: 10px;
+            margin-bottom: 16px;
             display: flex;
             justify-content: space-between;
             align-items: flex-end;
         }
-
         .doc-header h1 {
-            margin: 0;
-            font-size: 19px;
+            font-size: 18px;
+            margin: 0 0 2px;
             color: #0F294A;
         }
-
         .doc-header .sub {
-            margin: 2px 0 0;
-            color: #475569;
+            color: #4b5563;
             font-size: 11px;
         }
-
         .ticket-badge {
-            background: #0F294A;
-            color: #fff;
-            padding: 6px 12px;
-            border-radius: 6px;
+            font-size: 14px;
             font-weight: 700;
-            font-size: 13px;
-        }
-
-        .section-title {
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .04em;
+            border: 1.5px solid #0F294A;
             color: #0F294A;
-            background: #f1f5f9;
-            border-left: 4px solid #0F294A;
-            padding: 6px 10px;
-            margin: 16px 0 10px;
+            padding: 4px 10px;
+            border-radius: 4px;
         }
-
-        table.info-table {
+        .section-title {
+            font-size: 13px;
+            font-weight: 700;
+            background: #f3f4f6;
+            padding: 6px 10px;
+            border-left: 4px solid #0F294A;
+            margin: 16px 0 8px;
+        }
+        table.meta {
             width: 100%;
             border-collapse: collapse;
+            margin-bottom: 10px;
         }
-
-        table.info-table th,
-        table.info-table td {
-            border: 1px solid #cbd5e1;
+        table.meta th, table.meta td {
+            border: 1px solid #d1d5db;
             padding: 7px 10px;
             text-align: left;
             vertical-align: top;
         }
-
-        table.info-table th {
-            width: 28%;
-            background: #f8fafc;
-            color: #334155;
-            font-weight: 600;
+        table.meta th {
+            width: 24%;
+            background: #f9fafb;
+            color: #374151;
         }
-
-        .photo-grid {
+        .desc-box {
+            border: 1px solid #d1d5db;
+            padding: 10px 12px;
+            border-radius: 4px;
+            background: #ffffff;
+            white-space: pre-line;
+        }
+        .photos {
             display: grid;
-            grid-template-columns: repeat(2, 1fr);
+            grid-template-columns: 1fr 1fr;
             gap: 14px;
-            margin-top: 10px;
+            margin-top: 8px;
         }
-
-        .photo-box {
-            border: 1px solid #cbd5e1;
-            border-radius: 8px;
+        .photo-card {
+            border: 1px solid #d1d5db;
+            border-radius: 4px;
             padding: 8px;
             text-align: center;
-            page-break-inside: avoid;
         }
-
-        .photo-box img {
-            width: 100%;
-            height: 210px;
-            object-fit: cover;
-            border-radius: 4px;
-            display: block;
+        .photo-card .label {
+            font-weight: 700;
             margin-bottom: 6px;
-        }
-
-        .photo-box .caption {
             font-size: 11px;
-            font-weight: 600;
-            color: #334155;
+            text-transform: uppercase;
+            color: #374151;
         }
-
-        .photo-placeholder {
-            height: 210px;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            background: #f8fafc;
-            color: #64748b;
-            border-radius: 4px;
-            margin-bottom: 6px;
+        .photo-card img {
+            max-width: 100%;
+            max-height: 230px;
+            object-fit: contain;
+            border-radius: 2px;
+        }
+        .no-photo {
+            color: #6b7280;
+            padding: 40px 10px;
             font-style: italic;
         }
-
-        .signature {
+        .sign-row {
             margin-top: 28px;
             display: flex;
             justify-content: flex-end;
-            page-break-inside: avoid;
         }
-
-        .signature-box {
-            width: 230px;
+        .sign-box {
+            width: 220px;
             text-align: center;
         }
-
-        .signature-space {
+        .sign-space {
             height: 64px;
         }
 
         @media print {
+            .toolbar { display: none; }
             body { padding: 0; }
-            .no-print { display: none !important; }
-            .ticket-badge, .section-title, table.info-table th {
-                -webkit-print-color-adjust: exact;
-                print-color-adjust: exact;
-            }
         }
     </style>
 </head>
 <body>
-    <div class="toolbar no-print">
-        <button type="button" onclick="window.print()">Cetak / Simpan sebagai PDF</button>
-        <a href="{{ route('dashboard') }}">Kembali ke Dashboard</a>
+    <div class="toolbar">
+        <span>Klik <strong>Cetak / Simpan PDF</strong> untuk mencetak lembar aduan ini atau menyimpannya sebagai PDF.</span>
+        <button type="button" class="btn" onclick="window.print()">Cetak / Simpan PDF</button>
     </div>
 
     <div class="doc-header">
@@ -187,106 +150,106 @@
                 Dicetak oleh {{ auth()->user()->name }} pada {{ now()->format('d/m/Y H:i') }}
             </div>
         </div>
-        <div class="ticket-badge">Tiket #{{ $report->id }}</div>
+        <div class="ticket-badge">{{ $report->report_code }}</div>
     </div>
 
-    <div class="section-title">A. Informasi Pengaduan</div>
-    <table class="info-table">
+    <div class="section-title">I. Informasi Umum Laporan</div>
+    <table class="meta">
         <tr>
             <th>Judul Laporan</th>
-            <td><strong>{{ $report->title }}</strong></td>
+            <td colspan="3"><strong>{{ $report->title }}</strong></td>
         </tr>
         <tr>
             <th>Kategori</th>
             <td>{{ $report->category?->name ?? '-' }}</td>
-        </tr>
-        <tr>
             <th>Status Saat Ini</th>
             <td><strong>{{ $report->status_label }}</strong></td>
         </tr>
         <tr>
             <th>Tanggal Masuk</th>
             <td>{{ $report->created_at->format('d/m/Y H:i') }} WIB</td>
+            <th>Terakhir Diperbarui</th>
+            <td>{{ $report->updated_at->format('d/m/Y H:i') }} WIB</td>
         </tr>
         <tr>
             <th>Nama Pelapor</th>
-            <td>
-                {{ $report->user?->name ?? '-' }}
-                @if ($report->user?->phone)
-                    ({{ $report->user->phone }})
-                @endif
-            </td>
+            <td>{{ $report->user?->name ?? '-' }}</td>
+            <th>Kontak Pelapor</th>
+            <td>{{ $report->user?->phone ?? $report->user?->email ?? '-' }}</td>
         </tr>
         <tr>
             <th>Lokasi Kejadian</th>
-            <td>
+            <td colspan="3">
                 {{ $report->location }}
                 @if ($report->latitude && $report->longitude)
-                    <br><small style="color:#475569;">Koordinat: {{ $report->latitude }}, {{ $report->longitude }}</small>
+                    <br><small style="color:#4b5563;">Koordinat: {{ $report->latitude }}, {{ $report->longitude }}</small>
                 @endif
             </td>
         </tr>
-        <tr>
-            <th>Uraian Keluhan</th>
-            <td style="white-space: pre-line;">{{ $report->description }}</td>
-        </tr>
     </table>
 
-    <div class="section-title">B. Tindak Lanjut & Evaluasi</div>
-    <table class="info-table">
+    <div class="section-title">II. Uraian Pengaduan</div>
+    <div class="desc-box">{{ $report->description }}</div>
+
+    <div class="section-title">III. Tindak Lanjut & Penyelesaian</div>
+    <table class="meta">
         <tr>
             <th>Petugas Penanggung Jawab</th>
             <td>{{ $report->petugas?->name ?? '-' }}</td>
-        </tr>
-        <tr>
             <th>Pelaksana Lapangan</th>
             <td>{{ $report->executor_name ?? '-' }}</td>
         </tr>
+        @if ($report->rejection_note)
+            <tr>
+                <th>Alasan Penolakan</th>
+                <td colspan="3">{{ $report->rejection_note }}</td>
+            </tr>
+        @endif
         <tr>
             <th>Catatan Penanganan</th>
-            <td>{{ $report->executor_note ?? ($report->rejection_note ? 'Ditolak: ' . $report->rejection_note : '-') }}</td>
+            <td colspan="3">{{ $report->executor_note ?? '-' }}</td>
         </tr>
         <tr>
             <th>Penilaian Warga</th>
-            <td>
+            <td colspan="3">
                 @if ($report->rating)
                     <strong>{{ $report->rating }} / 5</strong>
                     @if ($report->review)
-                        — <em>"{{ $report->review }}"</em>
+                        — "{{ $report->review }}"
                     @endif
                 @else
-                    Belum dinilai
+                    Belum ada penilaian
                 @endif
             </td>
         </tr>
     </table>
 
-    <div class="section-title">C. Dokumentasi Lapangan</div>
-    <div class="photo-grid">
-        <div class="photo-box">
+    <div class="section-title">IV. Dokumentasi Foto</div>
+    <div class="photos">
+        <div class="photo-card">
+            <div class="label">Foto Sebelum Penanganan</div>
             @if ($report->photo_before)
-                <img src="{{ $report->photo_before_url }}" alt="Foto Sebelum Penanganan">
+                <img src="{{ $report->photo_before_url }}" alt="Foto sebelum">
             @else
-                <div class="photo-placeholder">Tidak ada foto awal</div>
+                <div class="no-photo">Tidak ada foto</div>
             @endif
-            <div class="caption">Kondisi Awal (Sebelum Ditangani)</div>
         </div>
-        <div class="photo-box">
+        <div class="photo-card">
+            <div class="label">Foto Sesudah Penanganan</div>
             @if ($report->photo_after)
-                <img src="{{ $report->photo_after_url }}" alt="Foto Sesudah Penanganan">
+                <img src="{{ $report->photo_after_url }}" alt="Foto sesudah">
             @else
-                <div class="photo-placeholder">Belum ada foto hasil penanganan</div>
+                <div class="no-photo">Belum ada foto hasil penanganan</div>
             @endif
-            <div class="caption">Kondisi Akhir (Sesudah Ditangani)</div>
         </div>
     </div>
 
-    <div class="signature">
-        <div class="signature-box">
+    <div class="sign-row">
+        <div class="sign-box">
             <div>Surakarta, {{ now()->format('d/m/Y') }}</div>
             <div>Admin Kelurahan Mojosongo</div>
-            <div class="signature-space"></div>
-            <div><strong>{{ auth()->user()->name }}</strong></div>
+            <div class="sign-space"></div>
+            <div><strong><u>{{ auth()->user()->name }}</u></strong></div>
         </div>
     </div>
 </body>

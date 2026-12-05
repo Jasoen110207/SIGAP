@@ -15,46 +15,58 @@
 {{-- KPI --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100"><div class="card-body">
-            <div class="text-muted small">Total Laporan</div>
-            <div class="h3 fw-bold mb-0">{{ $kpi['total'] }}</div>
-        </div></div>
-    </div>
-    <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100 border-start border-4 border-warning"><div class="card-body">
-            <div class="text-muted small">Menunggu Verifikasi</div>
-            <div class="h3 fw-bold mb-0 text-warning">{{ $kpi['pending'] }}</div>
-        </div></div>
-    </div>
-    <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100 border-start border-4 border-primary"><div class="card-body">
-            <div class="text-muted small">Sedang Diproses</div>
-            <div class="h3 fw-bold mb-0 text-primary">{{ $kpi['processing'] }}</div>
-        </div></div>
-    </div>
-    <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100 border-start border-4 border-success"><div class="card-body">
-            <div class="text-muted small">Selesai</div>
-            <div class="h3 fw-bold mb-0 text-success">{{ $kpi['completed'] }}</div>
-        </div></div>
-    </div>
-    <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100 border-start border-4 border-danger"><div class="card-body">
-            <div class="text-muted small">Ditolak</div>
-            <div class="h3 fw-bold mb-0 text-danger">{{ $kpi['rejected'] }}</div>
-        </div></div>
-    </div>
-    <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100"><div class="card-body">
-            <div class="text-muted small">Rating Rata-rata</div>
-            <div class="h3 fw-bold mb-0 text-warning">
-                <i class="fa-solid fa-star"></i> {{ $kpi['avg_rating'] > 0 ? number_format($kpi['avg_rating'], 1) : '-' }}
+        <div class="card stat-card text-center h-100">
+            <div class="card-body">
+                <div class="text-muted small">Total Laporan</div>
+                <div class="h3 fw-bold mb-0">{{ $kpi['total'] }}</div>
             </div>
-        </div></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card text-center h-100 border-start border-4 border-warning">
+            <div class="card-body">
+                <div class="text-muted small">Menunggu Verifikasi</div>
+                <div class="h3 fw-bold mb-0 text-warning">{{ $kpi['pending'] }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card text-center h-100 border-start border-4 border-primary">
+            <div class="card-body">
+                <div class="text-muted small">Sedang Diproses</div>
+                <div class="h3 fw-bold mb-0 text-primary">{{ $kpi['processing'] }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card text-center h-100 border-start border-4 border-success">
+            <div class="card-body">
+                <div class="text-muted small">Selesai</div>
+                <div class="h3 fw-bold mb-0 text-success">{{ $kpi['completed'] }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card text-center h-100 border-start border-4 border-danger">
+            <div class="card-body">
+                <div class="text-muted small">Ditolak</div>
+                <div class="h3 fw-bold mb-0 text-danger">{{ $kpi['rejected'] }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card text-center h-100">
+            <div class="card-body">
+                <div class="text-muted small">Rating Rata-rata</div>
+                <div class="h3 fw-bold mb-0 text-warning">
+                    <i class="fa-solid fa-star"></i> {{ $kpi['avg_rating'] > 0 ? number_format($kpi['avg_rating'], 1) : '-' }}
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
-{{-- Grafik --}}
+{{-- Grafik Baris 1 --}}
 <div class="row g-4 mb-4">
     <div class="col-lg-8">
         <div class="card stat-card h-100">
@@ -79,6 +91,7 @@
     </div>
 </div>
 
+{{-- Grafik Baris 2 & Ekspor --}}
 <div class="row g-4 mb-4">
     <div class="col-lg-7">
         <div class="card stat-card h-100">
@@ -137,18 +150,18 @@
                         <label for="single-report-input" class="form-label small fw-semibold mb-1">Cetak 1 Laporan Spesifik</label>
                         <input type="text" id="single-report-input" list="single-report-list"
                                class="form-control form-control-sm"
-                               placeholder="Ketik tiket, judul, atau nama pelapor..."
+                               placeholder="Ketik No. Aduan, judul, atau pelapor..."
                                autocomplete="off">
                         <datalist id="single-report-list">
                             @foreach ($allReportsForPrint as $item)
-                                <option value="#{{ $item->id }} — {{ \Illuminate\Support\Str::limit($item->title, 35) }} | {{ $item->user?->name ?? 'Warga' }} ({{ $item->created_at->format('d/m/Y') }})"
+                                <option value="{{ $item->report_code }} — {{ \Illuminate\Support\Str::limit($item->title, 32) }} | {{ $item->user?->name ?? 'Warga' }} ({{ $item->created_at->format('d/m/Y') }})"
                                         data-url="{{ route('admin.reports.print-single', $item) }}"></option>
                             @endforeach
                         </datalist>
                     </div>
                     <div class="col-4">
                         <button type="button" id="btn-print-single" class="btn btn-primary btn-sm w-100">
-                            <i class="fa-solid fa-print me-1"></i>Cetak 1
+                            <i class="fa-solid fa-print me-1"></i>Cetak
                         </button>
                     </div>
                 </div>
@@ -185,7 +198,10 @@
                         <td>
                             <div class="report-summary">
                                 <div class="fw-semibold report-title">{{ $report->title }}</div>
-                                <span class="badge text-bg-secondary align-self-start">{{ $report->category->name }}</span>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                                    <span class="badge text-bg-secondary">{{ $report->category->name }}</span>
+                                </div>
                                 <p class="report-desc mb-0">{{ \Illuminate\Support\Str::limit($report->description, 110) }}</p>
                                 <div class="small text-muted">{{ $report->created_at->format('d M Y H:i') }}</div>
                             </div>
@@ -257,8 +273,8 @@
     @endif
 </div>
 
+{{-- Rekap & Ulasan --}}
 <div class="row g-4">
-    {{-- Rekap Kategori --}}
     <div class="col-lg-7">
         <div class="card stat-card h-100">
             <div class="card-header bg-white fw-bold">
@@ -303,7 +319,6 @@
         </div>
     </div>
 
-    {{-- Ulasan Terbaru --}}
     <div class="col-lg-5">
         <div class="card stat-card h-100">
             <div class="card-header bg-white fw-bold">
