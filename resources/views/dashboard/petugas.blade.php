@@ -37,10 +37,20 @@
 
             <div class="row g-4 mb-5">
                 @forelse ($myReports as $report)
+                    @php
+                        $hoursAge = $report->created_at->diffInHours(now());
+                        $slaClass = $hoursAge >= 48 ? 'text-bg-danger' : ($hoursAge >= 24 ? 'text-bg-warning' : 'text-bg-light border text-secondary');
+                    @endphp
                     <div class="col-md-6 col-lg-4">
                         <div class="card stat-card h-100 border-top border-4 border-primary">
                             <img src="{{ $report->photo_before_url }}" class="photo-cover" alt="Foto laporan">
                             <div class="card-body">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                                    <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                                    <span class="badge {{ $slaClass }}">
+                                        <i class="fa-regular fa-clock me-1"></i>{{ $report->created_at->locale('id')->diffForHumans() }}
+                                    </span>
+                                </div>
                                 <h6 class="fw-bold">{{ $report->title }}</h6>
                                 <p class="small text-muted mb-1"><i class="fa-solid fa-location-dot me-1"></i>{{ $report->location }}</p>
                                 @if ($report->latitude && $report->longitude)
@@ -50,7 +60,7 @@
                                     </a>
                                 @endif
                                 <p class="small mt-2 mb-1">{{ \Illuminate\Support\Str::limit($report->description, 140) }}</p>
-                                <p class="small text-muted mb-0">Pelapor: {{ $report->user->name }} &middot; {{ $report->created_at->format('d M Y') }}</p>
+                                <p class="small text-muted mb-0">Pelapor: {{ $report->user->name }} · {{ $report->created_at->format('d M Y') }}</p>
                             </div>
                             <div class="card-footer bg-white d-flex gap-2">
                                 <button type="button" class="btn btn-success flex-grow-1"
@@ -88,14 +98,24 @@
 
             <div class="row g-4 mb-5">
                 @forelse ($queueReports as $report)
+                    @php
+                        $hoursAge = $report->created_at->diffInHours(now());
+                        $slaClass = $hoursAge >= 48 ? 'text-bg-danger' : ($hoursAge >= 24 ? 'text-bg-warning' : 'text-bg-light border text-secondary');
+                    @endphp
                     <div class="col-md-6 col-lg-4">
                         <div class="card stat-card h-100 border-top border-4 border-info">
                             <img src="{{ $report->photo_before_url }}" class="photo-cover" alt="Foto laporan">
                             <div class="card-body">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
+                                    <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                                    <span class="badge {{ $slaClass }}">
+                                        <i class="fa-regular fa-clock me-1"></i>{{ $report->created_at->locale('id')->diffForHumans() }}
+                                    </span>
+                                </div>
                                 <h6 class="fw-bold">{{ $report->title }}</h6>
                                 <p class="small text-muted mb-1"><i class="fa-solid fa-location-dot me-1"></i>{{ $report->location }}</p>
                                 <p class="small mb-1">{{ \Illuminate\Support\Str::limit($report->description, 140) }}</p>
-                                <p class="small text-muted mb-0">Pelapor: {{ $report->user->name }} &middot; {{ $report->created_at->format('d M Y') }}</p>
+                                <p class="small text-muted mb-0">Pelapor: {{ $report->user->name }} · {{ $report->created_at->format('d M Y') }}</p>
                             </div>
                             <div class="card-footer bg-white">
                                 <form action="{{ route('reports.start', $report) }}" method="POST">
@@ -139,6 +159,9 @@
                                 </div>
                             </div>
                             <div class="card-body">
+                                <div class="mb-1">
+                                    <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                                </div>
                                 <h6 class="fw-bold">{{ $report->title }}</h6>
                                 <p class="small text-muted mb-1"><i class="fa-solid fa-location-dot me-1"></i>{{ $report->location }}</p>
                                 <p class="small mb-1"><strong>Eksekutor:</strong> {{ $report->executor_name }}</p>
@@ -146,7 +169,7 @@
                                 <div class="small text-muted">
                                     Selesai {{ $report->updated_at->format('d M Y H:i') }}
                                     @if ($report->petugas)
-                                        &middot; oleh {{ $report->petugas->name }}
+                                        · oleh {{ $report->petugas->name }}
                                     @endif
                                 </div>
                                 @if ($report->rating)

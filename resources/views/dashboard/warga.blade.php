@@ -12,6 +12,30 @@
         margin-top: .75rem;
         z-index: 0;
     }
+    .petugas-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: .75rem;
+        padding: .65rem .85rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+    }
+    .petugas-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        object-fit: cover;
+        flex-shrink: 0;
+        border: 2px solid #0F294A;
+        background: #0F294A;
+        color: #fff;
+        display: grid;
+        place-items: center;
+        font-weight: 700;
+        font-size: 1rem;
+    }
 </style>
 @endpush
 
@@ -137,6 +161,9 @@
                                 'danger' => '#dc3545',
                                 default => '#6c757d',
                             };
+                            $waPhone = $report->petugas?->phone
+                                ? preg_replace('/^0/', '62', preg_replace('/\D+/', '', $report->petugas->phone))
+                                : null;
                         @endphp
 
                         <div class="card border-0 shadow-sm rounded-3 p-3 bg-light-subtle">
@@ -146,9 +173,10 @@
 
                                     <div class="min-w-0 flex-grow-1">
                                         <div class="fw-bold text-dark text-truncate">{{ $report->title }}</div>
-                                        <div class="small text-muted d-flex flex-wrap gap-2 mt-1">
+                                        <div class="small text-muted d-flex flex-wrap align-items-center gap-2 mt-1">
+                                            <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
                                             <span>{{ $report->category->name }}</span>
-                                            <span>&middot;</span>
+                                            <span>·</span>
                                             <span>{{ $report->created_at->format('d M Y H:i') }}</span>
                                         </div>
                                     </div>
@@ -170,6 +198,39 @@
                                     </div>
                                 </div>
                             </div>
+
+                            {{-- Kartu Petugas Penanggung Jawab (ala Shopee) --}}
+                            @if ($report->petugas && in_array($report->status, ['in_progress', 'completed'], true))
+                                <div class="petugas-card mt-3">
+                                    <div class="d-flex align-items-center gap-3 min-w-0">
+                                        @if ($report->petugas->photo_url)
+                                            <img src="{{ $report->petugas->photo_url }}" alt="Foto {{ $report->petugas->name }}" class="petugas-avatar">
+                                        @else
+                                            <div class="petugas-avatar">
+                                                {{ strtoupper(substr($report->petugas->name, 0, 1)) }}
+                                            </div>
+                                        @endif
+                                        <div class="min-w-0">
+                                            <div class="small text-muted" style="font-size: .75rem;">
+                                                {{ $report->status === 'in_progress' ? 'Sedang ditangani oleh petugas' : 'Ditangani oleh petugas' }}
+                                            </div>
+                                            <div class="fw-bold text-dark text-truncate d-flex align-items-center gap-1">
+                                                <span>{{ $report->petugas->name }}</span>
+                                                <i class="fa-solid fa-circle-check text-primary small" title="Petugas Resmi Kelurahan"></i>
+                                            </div>
+                                            <div class="small text-muted">Tim {{ $report->category->name }} · Kelurahan Mojosongo</div>
+                                        </div>
+                                    </div>
+
+                                    @if ($waPhone && $report->status === 'in_progress')
+                                        <a href="https://wa.me/{{ $waPhone }}?text={{ urlencode('Halo Pak/Bu ' . $report->petugas->name . ', saya pelapor aduan ' . $report->report_code . ' (' . $report->title . ') di SIGAP.') }}"
+                                           target="_blank" rel="noopener"
+                                           class="btn btn-sm btn-outline-success rounded-pill flex-shrink-0">
+                                            <i class="fa-brands fa-whatsapp me-1"></i>Hubungi
+                                        </a>
+                                    @endif
+                                </div>
+                            @endif
 
                             <div class="mt-3">
                                 @if ($report->status !== 'rejected')
@@ -227,8 +288,11 @@
                 <div class="modal-header">
                     <div>
                         <h5 class="modal-title">{{ $report->title }}</h5>
-                        <span class="badge {{ $modalStatusMeta['class'] }}">{{ $report->status_label }}</span>
-                        <span class="badge text-bg-secondary">{{ $report->category->name }}</span>
+                        <div class="d-flex flex-wrap gap-1 mt-1">
+                            <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                            <span class="badge {{ $modalStatusMeta['class'] }}">{{ $report->status_label }}</span>
+                            <span class="badge text-bg-secondary">{{ $report->category->name }}</span>
+                        </div>
                     </div>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
@@ -236,6 +300,30 @@
                     <p class="mb-1"><i class="fa-solid fa-location-dot me-1 text-danger"></i>{{ $report->location }}</p>
                     <p class="text-muted small">Dikirim {{ $report->created_at->format('d M Y H:i') }}</p>
                     <p>{{ $report->description }}</p>
+
+                    @if ($report->petugas && in_array($report->status, ['in_progress', 'completed'], true))
+                        <div class="petugas-card mb-3 bg-light">
+                            <div class="d-flex align-items-center gap-3 min-w-0">
+                                @if ($report->petugas->photo_url)
+                                    <img src="{{ $report->petugas->photo_url }}" alt="Foto {{ $report->petugas->name }}" class="petugas-avatar">
+                                @else
+                                    <div class="petugas-avatar">
+                                        {{ strtoupper(substr($report->petugas->name, 0, 1)) }}
+                                    </div>
+                                @endif
+                                <div class="min-w-0">
+                                    <div class="small text-muted">Petugas Penanggung Jawab</div>
+                                    <div class="fw-bold text-dark">
+                                        {{ $report->petugas->name }}
+                                        <i class="fa-solid fa-circle-check text-primary small" title="Petugas Resmi Kelurahan"></i>
+                                    </div>
+                                    @if ($report->petugas->phone)
+                                        <div class="small text-muted"><i class="fa-solid fa-phone me-1"></i>{{ $report->petugas->phone }}</div>
+                                    @endif
+                                </div>
+                            </div>
+                        </div>
+                    @endif
 
                     @if ($report->status === 'rejected')
                         <div class="alert alert-danger">
@@ -246,19 +334,19 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <div class="fw-semibold small mb-1">Foto Bukti Awal</div>
-                            <img src="{{ $report->photo_before_url }}" class="photo-modal" alt="Foto sebelum">
+                            <img src="{{ $report->photo_before_url }}" class="photo-modal img-fluid rounded" alt="Foto sebelum">
                         </div>
                         @if ($report->photo_after)
                             <div class="col-md-6">
                                 <div class="fw-semibold small mb-1">Foto Bukti Selesai</div>
-                                <img src="{{ $report->photo_after_url }}" class="photo-modal" alt="Foto sesudah">
+                                <img src="{{ $report->photo_after_url }}" class="photo-modal img-fluid rounded" alt="Foto sesudah">
                             </div>
                         @endif
                     </div>
 
                     @if ($report->status === 'completed')
                         <div class="border rounded p-3 bg-light mb-3">
-                            <div><strong>Eksekutor:</strong> {{ $report->executor_name }}</div>
+                            <div><strong>Eksekutor Lapangan:</strong> {{ $report->executor_name }}</div>
                             <div><strong>Catatan perbaikan:</strong> {{ $report->executor_note }}</div>
                         </div>
 
@@ -312,7 +400,7 @@
         const lngInput = document.getElementById('longitude');
         const status = document.getElementById('geo-status');
 
-        // Titik awal peta (sekitar Kelurahan Mojosongo, Surakarta). Ubah kalau perlu.
+        // Titik awal peta (sekitar Kelurahan Mojosongo, Surakarta).
         const defaultCenter = [-7.5470, 110.8420];
 
         const hasOld = latInput.value !== '' && lngInput.value !== '';
@@ -324,7 +412,7 @@
 
         L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
             maxZoom: 19,
-            attribution: '&copy; OpenStreetMap'
+            attribution: '© OpenStreetMap'
         }).addTo(map);
 
         let marker = null;

@@ -526,13 +526,188 @@
         font-weight: 600;
     }
 
-    /* ===== SECTION LAINNYA ===== */
-    .lp-section {
+    /* ===== BLOK BATIK SELANG-SELING + TRANSISI KLIK (BATIK <-> POLOS PUTIH) ===== */
+    .batik-block {
         position: relative;
-        padding: 5rem 0;
+        overflow: hidden;
         background-color: #ffffff;
-        background-image: radial-gradient(rgba(30, 58, 95, 0.055) 1px, transparent 1px);
-        background-size: 22px 22px;
+        isolation: isolate;
+        cursor: pointer;
+        transition: background-color .55s cubic-bezier(.4, 0, .2, 1);
+    }
+
+    .batik-block::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        z-index: 0;
+        background-image: url("{{ asset('img/batik.jpeg') }}");
+        background-repeat: repeat;
+        background-size: 360px auto;
+        background-position: center;
+        opacity: 0.11;
+        transform: scale(1);
+        transition: opacity .55s cubic-bezier(.4, 0, .2, 1), transform .65s cubic-bezier(.4, 0, .2, 1);
+        pointer-events: none;
+    }
+
+    .batik-block.batik-tinted {
+        background-color: #eef3f9;
+        border-top: 1px solid rgba(30, 58, 95, 0.08);
+        border-bottom: 1px solid rgba(30, 58, 95, 0.08);
+    }
+
+    .batik-block.batik-tinted::before {
+        opacity: 0.16;
+    }
+
+    .batik-block > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    .batik-block.is-plain {
+        background-color: #ffffff !important;
+    }
+
+    .batik-block.is-plain::before {
+        opacity: 0 !important;
+        transform: scale(1.03);
+    }
+
+    /* Tombol bulat tunggal pengatur semua blok batik <-> polos */
+    #batikGlobalToggle {
+        position: fixed;
+        right: 1.2rem;
+        bottom: 4.8rem;
+        z-index: 1050;
+        width: 3rem;
+        height: 3rem;
+        border-radius: 50%;
+        border: 1px solid rgba(30, 58, 95, 0.25);
+        background: #ffffff;
+        color: var(--navy-900);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.16);
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+    #batikGlobalToggle:hover {
+        background: var(--navy-900);
+        color: var(--amber-400);
+        border-color: var(--amber-400);
+    }
+
+    /* Ikon suara bulat kecil di samping judul section */
+    .voice-btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        width: 2.05rem;
+        height: 2.05rem;
+        margin-left: .4rem;
+        padding: 0;
+        border-radius: 50%;
+        border: 1px solid rgba(30, 58, 95, 0.18);
+        background: #ffffff;
+        color: var(--navy-900);
+        font-size: .8rem;
+        vertical-align: middle;
+        transform: translateY(-2px);
+        box-shadow: 0 4px 10px rgba(15, 23, 42, 0.06);
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+    .voice-btn:hover {
+        background: var(--navy-900);
+        color: var(--amber-400);
+        border-color: var(--navy-900);
+        transform: translateY(-2px) scale(1.07);
+    }
+
+    .voice-btn.speaking {
+        background: var(--navy-900);
+        color: var(--amber-400);
+        border-color: var(--amber-400);
+        box-shadow: 0 0 0 4px rgba(251, 191, 36, 0.28);
+    }
+
+    /* Pita pemisah Navy-Emas di tengah halaman */
+    .lp-ribbon {
+        background: linear-gradient(135deg, #0F294A 0%, #1E3A5F 60%, #162C49 100%);
+        border-top: 3px solid var(--amber-400);
+        border-bottom: 3px solid var(--amber-400);
+        padding: 2.25rem 1rem;
+        color: #ffffff;
+    }
+
+    .lp-ribbon-grid {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 1.5rem;
+        max-width: 64rem;
+        margin: 0 auto;
+    }
+
+    .lp-ribbon-item {
+        display: flex;
+        align-items: center;
+        gap: .95rem;
+        padding: .85rem 1.05rem;
+        border-radius: 1rem;
+        background: rgba(255, 255, 255, 0.06);
+        border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .lp-ribbon-icon {
+        width: 2.85rem !important;
+        height: 2.85rem !important;
+        border-radius: 12px !important;
+        background: rgba(251, 191, 36, 0.16) !important;
+        border: 1px solid rgba(251, 191, 36, 0.35) !important;
+        color: #fbbf24 !important;
+        display: flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        font-size: 1.2rem !important;
+        line-height: 1 !important;
+        padding: 0 !important;
+        flex-shrink: 0 !important;
+    }
+
+    .lp-ribbon-icon i {
+        position: static !important;
+        margin: 0 !important;
+        color: #fbbf24 !important;
+        line-height: 1 !important;
+    }
+
+    .lp-ribbon-item strong {
+        display: block;
+        font-size: .95rem;
+        font-weight: 800;
+        color: #ffffff;
+    }
+
+    .lp-ribbon-item span {
+        display: block;
+        font-size: .8rem;
+        color: rgba(255, 255, 255, 0.78);
+        margin-top: .15rem;
+    }
+
+    @media (max-width: 767.98px) {
+        .lp-ribbon-grid {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .lp-section {
+        padding: 5rem 0;
     }
 
     .lp-section:first-of-type {
@@ -540,12 +715,6 @@
     }
 
     .lp-scope-section {
-        background-color: #f4f7fb;
-        background-image:
-            radial-gradient(circle at 12% 18%, rgba(30, 58, 95, 0.045), transparent 40%),
-            radial-gradient(circle at 88% 82%, rgba(251, 191, 36, 0.08), transparent 40%);
-        border-top: 1px solid rgba(30, 58, 95, 0.07);
-        border-bottom: 1px solid rgba(30, 58, 95, 0.07);
         border-radius: 0;
         padding: 5rem 1.5rem;
         margin: 0 auto 0;
@@ -754,10 +923,6 @@
 
     /* ===== VISI & MISI ===== */
     .visi-misi-wrap {
-        background-color: #ffffff;
-        background-image:
-            radial-gradient(circle at 90% 15%, rgba(30, 58, 95, 0.045), transparent 38%),
-            radial-gradient(circle at 10% 85%, rgba(251, 191, 36, 0.07), transparent 38%);
         padding: 5rem 0;
     }
 
@@ -882,28 +1047,76 @@
         margin-top: .1rem;
     }
 
-    /* ===== CAPAIAN KINERJA ===== */
+    /* ===== CAPAIAN KINERJA (GRID 3 KOLOM + HORIZONTAL SCROLL) ===== */
     .lp-performance-wrap {
-        background-color: #f4f7fb;
-        background-image: radial-gradient(rgba(30, 58, 95, 0.05) 1px, transparent 1px);
-        background-size: 20px 20px;
-        border-top: 1px solid rgba(30, 58, 95, 0.07);
-        border-bottom: 1px solid rgba(30, 58, 95, 0.07);
         padding: 5rem 0;
     }
 
-    .performance-grid {
-        display: flex;
-        flex-wrap: wrap;
-        justify-content: center;
-        gap: 1.5rem;
+    .performance-carousel-wrap {
+        position: relative;
         max-width: 80rem;
         margin: 0 auto;
     }
 
+    .performance-grid {
+        display: grid;
+        grid-auto-flow: column;
+        grid-auto-columns: calc((100% - 3rem) / 3);
+        gap: 1.5rem;
+        overflow-x: auto;
+        scroll-snap-type: x mandatory;
+        scroll-behavior: smooth;
+        padding: .25rem .25rem 1rem;
+        scrollbar-width: thin;
+        scrollbar-color: rgba(30, 58, 95, 0.25) transparent;
+    }
+
+    .performance-grid::-webkit-scrollbar {
+        height: 6px;
+    }
+
+    .performance-grid::-webkit-scrollbar-track {
+        background: rgba(30, 58, 95, 0.06);
+        border-radius: 999px;
+    }
+
+    .performance-grid::-webkit-scrollbar-thumb {
+        background: rgba(30, 58, 95, 0.28);
+        border-radius: 999px;
+    }
+
     .performance-grid > div {
-        flex: 0 1 calc(33.333% - 1rem);
-        min-width: 260px;
+        scroll-snap-align: start;
+        min-width: 0;
+    }
+
+    .perf-nav-controls {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: .75rem;
+        margin-top: .75rem;
+    }
+
+    .perf-nav-btn {
+        width: 2.5rem;
+        height: 2.5rem;
+        border-radius: 50%;
+        border: 1px solid rgba(30, 58, 95, 0.18);
+        background: #ffffff;
+        color: var(--navy-900);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 6px 14px rgba(15, 23, 42, 0.06);
+        cursor: pointer;
+        transition: all .2s ease;
+    }
+
+    .perf-nav-btn:hover {
+        background: var(--navy-900);
+        color: var(--amber-400);
+        border-color: var(--navy-900);
     }
 
     .ba {
@@ -1000,10 +1213,6 @@
 
     /* ===== RATING & ULASAN WARGA ===== */
     .lp-rating-wrap {
-        background-color: #ffffff;
-        background-image:
-            radial-gradient(circle at 85% 15%, rgba(251, 191, 36, 0.09), transparent 40%),
-            radial-gradient(circle at 12% 85%, rgba(30, 58, 95, 0.045), transparent 40%);
         padding: 5rem 0;
     }
 
@@ -1167,11 +1376,6 @@
 
     /* ===== FAQ ===== */
     .faq-wrap {
-        background-color: #f4f7fb;
-        background-image:
-            radial-gradient(circle at 15% 20%, rgba(30, 58, 95, 0.04), transparent 35%),
-            radial-gradient(circle at 85% 80%, rgba(251, 191, 36, 0.07), transparent 35%);
-        border-top: 1px solid rgba(30, 58, 95, 0.07);
         padding: 5rem 0;
     }
 
@@ -1236,7 +1440,10 @@
             max-width: calc(50% - .75rem);
         }
 
-        .performance-grid > div,
+        .performance-grid {
+            grid-auto-columns: calc((100% - 1.5rem) / 2);
+        }
+
         .rating-card {
             flex-basis: calc(50% - .75rem);
         }
@@ -1248,10 +1455,13 @@
         }
 
         .scope-card,
-        .performance-grid > div,
         .rating-card {
             flex-basis: 100%;
             max-width: 100%;
+        }
+
+        .performance-grid {
+            grid-auto-columns: 100%;
         }
 
         .rating-summary-banner {
@@ -1264,6 +1474,7 @@
             gap: .5rem;
         }
     }
+
     /* Mengatasi bentrok class .collapse Tailwind CSS dengan Accordion Bootstrap */
     .faq-list .accordion-collapse.collapse.show {
         visibility: visible !important;
@@ -1408,11 +1619,16 @@
     </div>
 </section>
 
-<section id="cara-kerjanya" class="lp-section">
+<section id="cara-kerjanya" class="lp-section batik-block">
     <div class="container">
         <div class="section-intro text-center mx-auto">
             <div class="section-kicker"><i class="fa-solid fa-route" aria-hidden="true"></i>Alur Pengaduan</div>
-            <h2>Prosedur Pelaporan</h2>
+            <h2>
+                Prosedur Pelaporan
+                <button type="button" class="voice-btn" title="Dengarkan ringkasan" aria-label="Dengarkan ringkasan Prosedur Pelaporan" data-speak="Prosedur Pelaporan. Pertama Anda mengirim laporan, kedua admin memeriksa, ketiga petugas mengerjakan di lapangan, dan keempat Anda menilai hasilnya.">
+                    <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+                </button>
+            </h2>
             <p class="lp-sub mx-auto">Dari laporan dikirim sampai masalah selesai, ada empat langkah yang jelas dan transparan.</p>
         </div>
 
@@ -1449,11 +1665,16 @@
     </div>
 </section>
 
-<section id="yang-bisa-dilaporkan" class="lp-scope-section lp-section">
+<section id="yang-bisa-dilaporkan" class="lp-scope-section lp-section batik-block batik-tinted">
     <div class="container">
         <div class="section-intro text-center mx-auto">
             <div class="section-kicker"><i class="fa-solid fa-layer-group" aria-hidden="true"></i>Kategori Layanan</div>
-            <h2>Ruang Lingkup</h2>
+            <h2>
+                Ruang Lingkup
+                <button type="button" class="voice-btn" title="Dengarkan ringkasan" aria-label="Dengarkan ringkasan Ruang Lingkup" data-speak="Ruang Lingkup Pengaduan SIGAP. Meliputi drainase dan saluran air, infrastruktur dan jalan, kebersihan dan sampah, serta penerangan jalan.">
+                    <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+                </button>
+            </h2>
             <p class="lp-sub mx-auto">Pilih kategori yang paling sesuai agar laporan sampai ke petugas yang tepat.</p>
         </div>
 
@@ -1481,11 +1702,42 @@
     </div>
 </section>
 
-<section id="visi-misi" class="visi-misi-wrap">
+<div class="lp-ribbon" aria-label="Keunggulan Layanan SIGAP">
+    <div class="lp-ribbon-grid">
+        <div class="lp-ribbon-item">
+            <span class="lp-ribbon-icon"><i class="fa-solid fa-bolt" aria-hidden="true"></i></span>
+            <div>
+                <strong>Respon Terarah</strong>
+                <span>Diteruskan langsung ke petugas sesuai kategori</span>
+            </div>
+        </div>
+        <div class="lp-ribbon-item">
+            <span class="lp-ribbon-icon"><i class="fa-solid fa-eye" aria-hidden="true"></i></span>
+            <div>
+                <strong>Transparan & Terpantau</strong>
+                <span>Progres penanganan tercatat dari awal hingga selesai</span>
+            </div>
+        </div>
+        <div class="lp-ribbon-item">
+            <span class="lp-ribbon-icon"><i class="fa-solid fa-camera" aria-hidden="true"></i></span>
+            <div>
+                <strong>Bukti Foto Nyata</strong>
+                <span>Dilengkapi dokumentasi sebelum dan sesudah kerja</span>
+            </div>
+        </div>
+    </div>
+</div>
+
+<section id="visi-misi" class="visi-misi-wrap batik-block">
     <div class="container">
         <div class="section-intro text-center mx-auto">
             <div class="section-kicker"><i class="fa-solid fa-compass" aria-hidden="true"></i>Tentang Kami</div>
-            <h2>Visi & Misi</h2>
+            <h2>
+                Visi & Misi
+                <button type="button" class="voice-btn" title="Dengarkan ringkasan" aria-label="Dengarkan ringkasan Visi dan Misi" data-speak="Visi dan Misi SIGAP. Visi kami mewujudkan layanan pengaduan yang cepat, transparan, dan mudah diakses oleh semua warga.">
+                    <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+                </button>
+            </h2>
             <p class="lp-sub mx-auto mb-0">Arah dan komitmen kami dalam melayani laporan Anda.</p>
         </div>
 
@@ -1520,21 +1772,39 @@
     </div>
 </section>
 
-<section id="hasil-pekerjaan" class="lp-performance-wrap">
+<section id="hasil-pekerjaan" class="lp-performance-wrap batik-block batik-tinted">
     <div class="container">
         <div class="section-intro text-center mx-auto">
             <div class="section-kicker"><i class="fa-solid fa-camera-retro" aria-hidden="true"></i>Kinerja Terbaru</div>
-            <h2>Capaian Kinerja</h2>
+            <h2>
+                Capaian Kinerja
+                <button type="button" class="voice-btn" title="Dengarkan ringkasan" aria-label="Dengarkan ringkasan Capaian Kinerja" data-speak="Capaian Kinerja. Menampilkan dokumentasi foto sebelum dan sesudah dari laporan warga yang telah diselesaikan petugas.">
+                    <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+                </button>
+            </h2>
             <p class="lp-sub mx-auto">Foto sebelum dan sesudah dari laporan warga yang sudah dikerjakan petugas.</p>
         </div>
 
         @if ($stats['completed'] > 0)
-            <div class="performance-grid">
-                @foreach ($completedReports as $report)
-                    <div>
-                        @include('partials.before-after', ['report' => $report])
+            <div class="performance-carousel-wrap">
+                <div class="performance-grid" id="performanceSlider">
+                    @foreach ($completedReports as $report)
+                        <div>
+                            @include('partials.before-after', ['report' => $report])
+                        </div>
+                    @endforeach
+                </div>
+
+                @if ($completedReports->count() > 3)
+                    <div class="perf-nav-controls">
+                        <button type="button" class="perf-nav-btn" id="perfPrev" aria-label="Geser capaian sebelumnya">
+                            <i class="fa-solid fa-chevron-left" aria-hidden="true"></i>
+                        </button>
+                        <button type="button" class="perf-nav-btn" id="perfNext" aria-label="Geser capaian berikutnya">
+                            <i class="fa-solid fa-chevron-right" aria-hidden="true"></i>
+                        </button>
                     </div>
-                @endforeach
+                @endif
             </div>
         @else
             <div class="lp-empty">
@@ -1547,11 +1817,16 @@
     </div>
 </section>
 
-<section id="rating-warga" class="lp-rating-wrap">
+<section id="rating-warga" class="lp-rating-wrap batik-block">
     <div class="container">
         <div class="section-intro text-center mx-auto">
             <div class="section-kicker"><i class="fa-solid fa-star" aria-hidden="true"></i>Kepuasan Masyarakat</div>
-            <h2>Rating & Ulasan Warga</h2>
+            <h2>
+                Rating & Ulasan Warga
+                <button type="button" class="voice-btn" title="Dengarkan ringkasan" aria-label="Dengarkan ringkasan Rating dan Ulasan Warga" data-speak="Rating dan Ulasan Warga. Rata-rata kepuasan masyarakat adalah {{ number_format($avgRating, 1, ',', '.') }} dari 5 bintang.">
+                    <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+                </button>
+            </h2>
             <p class="lp-sub mx-auto">Penilaian langsung dari warga setelah laporan mereka selesai ditangani petugas.</p>
         </div>
 
@@ -1632,11 +1907,16 @@
     </div>
 </section>
 
-<section id="faq" class="faq-wrap">
+<section id="faq" class="faq-wrap batik-block batik-tinted">
     <div class="container">
         <div class="section-intro text-center mx-auto">
             <div class="section-kicker"><i class="fa-solid fa-circle-question" aria-hidden="true"></i>Pertanyaan Umum</div>
-            <h2>FAQ</h2>
+            <h2>
+                FAQ
+                <button type="button" class="voice-btn" title="Dengarkan ringkasan" aria-label="Dengarkan ringkasan FAQ" data-speak="Pertanyaan yang sering diajukan. Silakan pilih pertanyaan di bawah untuk melihat jawaban seputar cara melapor dan memantau aduan.">
+                    <i class="fa-solid fa-volume-high" aria-hidden="true"></i>
+                </button>
+            </h2>
             <p class="lp-sub mx-auto">Jawaban singkat untuk hal yang paling sering ditanyakan warga.</p>
         </div>
 
@@ -1659,7 +1939,7 @@
     </div>
 </section>
 
-<section class="py-16 px-4 bg-white border-t border-slate-200/80">
+<section class="py-16 px-4 batik-block border-t border-slate-200/80">
     <div class="mx-auto max-w-4xl">
         <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F294A] via-[#1E3A5F] to-[#162C49] p-8 md:p-12 text-center shadow-xl border border-amber-400/25">
             <div class="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-amber-400/15 blur-2xl"></div>
@@ -1708,8 +1988,106 @@
     Sistem Informasi Gerak Aduan Publik - SIGAP
 </div>
 
+<button id="batikGlobalToggle" type="button" title="Ubah semua latar blok: Batik / Polos" aria-label="Ubah semua latar blok antara batik dan polos">
+    <i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>
+</button>
+
 <script>
     document.addEventListener('DOMContentLoaded', function () {
+        // 1. 1 tombol global untuk semua blok + klik langsung pada latar blok
+        const batikBlocks = Array.from(document.querySelectorAll('.batik-block'));
+        const globalToggle = document.getElementById('batikGlobalToggle');
+
+        function syncGlobalIcon() {
+            if (!globalToggle || !batikBlocks.length) return;
+            const allPlain = batikBlocks.every(function (b) { return b.classList.contains('is-plain'); });
+            globalToggle.setAttribute('title', allPlain ? 'Tampilkan motif batik di semua blok' : 'Ubah semua blok ke latar polos');
+            globalToggle.innerHTML = allPlain
+                ? '<i class="fa-regular fa-square" aria-hidden="true"></i>'
+                : '<i class="fa-solid fa-wand-magic-sparkles" aria-hidden="true"></i>';
+        }
+
+        if (globalToggle) {
+            globalToggle.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const allPlain = batikBlocks.every(function (b) { return b.classList.contains('is-plain'); });
+                batikBlocks.forEach(function (b) {
+                    b.classList.toggle('is-plain', !allPlain);
+                });
+                syncGlobalIcon();
+            });
+        }
+
+        batikBlocks.forEach(function (block) {
+            block.addEventListener('click', function (e) {
+                if (e.target.closest('a, button, input, select, textarea, .accordion-button, .procedure-card, .scope-card, .visi-misi-card, .rating-card, .ba')) return;
+                block.classList.toggle('is-plain');
+                syncGlobalIcon();
+            });
+        });
+
+        // 2. Navigasi geser horizontal untuk Capaian Kinerja
+        const perfSlider = document.getElementById('performanceSlider');
+        const perfPrev = document.getElementById('perfPrev');
+        const perfNext = document.getElementById('perfNext');
+
+        if (perfSlider && perfPrev && perfNext) {
+            perfPrev.addEventListener('click', function (e) {
+                e.stopPropagation();
+                perfSlider.scrollBy({ left: -perfSlider.clientWidth, behavior: 'smooth' });
+            });
+            perfNext.addEventListener('click', function (e) {
+                e.stopPropagation();
+                perfSlider.scrollBy({ left: perfSlider.clientWidth, behavior: 'smooth' });
+            });
+        }
+
+        // 3. Pemandu Suara (Web Speech API id-ID) + mengecilkan musik latar sementara
+        const bgAudio = document.getElementById('bgMusic');
+        let activeVoiceBtn = null;
+
+        function resetVoiceState() {
+            if (activeVoiceBtn) {
+                activeVoiceBtn.classList.remove('speaking');
+                activeVoiceBtn.setAttribute('title', 'Dengarkan ringkasan');
+                activeVoiceBtn.innerHTML = '<i class="fa-solid fa-volume-high" aria-hidden="true"></i>';
+                activeVoiceBtn = null;
+            }
+            if (bgAudio && !bgAudio.paused) {
+                bgAudio.volume = 0.4;
+            }
+        }
+
+        document.querySelectorAll('.voice-btn').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                if (!('speechSynthesis' in window)) return;
+
+                const isSame = activeVoiceBtn === btn && window.speechSynthesis.speaking;
+                window.speechSynthesis.cancel();
+                resetVoiceState();
+
+                if (isSame) return;
+
+                const utter = new SpeechSynthesisUtterance(btn.dataset.speak || '');
+                utter.lang = 'id-ID';
+                utter.rate = 1.02;
+
+                utter.onstart = function () {
+                    activeVoiceBtn = btn;
+                    btn.classList.add('speaking');
+                    btn.setAttribute('title', 'Hentikan suara');
+                    btn.innerHTML = '<i class="fa-solid fa-stop" aria-hidden="true"></i>';
+                    if (bgAudio && !bgAudio.paused) bgAudio.volume = 0.08;
+                };
+                utter.onend = resetVoiceState;
+                utter.onerror = resetVoiceState;
+
+                window.speechSynthesis.speak(utter);
+            });
+        });
+
+        // 4. Slider Hero
         const hero = document.querySelector('.lp-hero');
         const slides = Array.from(document.querySelectorAll('.lp-slide'));
         const dots = Array.from(document.querySelectorAll('.lp-dot'));

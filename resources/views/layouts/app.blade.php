@@ -42,8 +42,6 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
     <script>
         if ('scrollRestoration' in history) {
             history.scrollRestoration = 'manual';
@@ -215,7 +213,7 @@
         }
 
         .site-header .nav-link.active {
-            color: #EAF2F8;
+            color: #F59E0B;
             font-weight: 700;
         }
 
@@ -748,7 +746,6 @@
 
             if (!navItems.length) return;
 
-            // Bersihkan #hash di address bar saat posisi scroll kembali ke paling atas
             if (window.scrollY < 100 && window.location.hash) {
                 history.replaceState(null, '', window.location.pathname + window.location.search);
             }
@@ -772,6 +769,17 @@
 
             setActiveLink(currentActive);
         };
+
+        links.forEach((link) => {
+            link.addEventListener('click', function () {
+                setActiveLink(link);
+            });
+        });
+
+        window.addEventListener('scroll', syncScrollSpy, { passive: true });
+        window.addEventListener('resize', syncScrollSpy, { passive: true });
+        syncScrollSpy();
+    });
 </script>
 @endif
 @stack('scripts')

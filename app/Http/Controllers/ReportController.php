@@ -39,7 +39,7 @@ class ReportController extends Controller
             $selectedStatus = 'semua';
         }
 
-        $reportsQuery = Report::with('category')
+        $reportsQuery = Report::with(['category', 'petugas'])
             ->where('user_id', $request->user()->id);
 
         if ($selectedStatus === 'verifikasi') {
@@ -122,6 +122,28 @@ class ReportController extends Controller
             ->latest('id')
             ->get(['id', 'title', 'category_id', 'user_id', 'created_at']);
 
+        $mapReports = Report::with(['category:id,name', 'user:id,name', 'petugas:id,name'])
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->latest('id')
+            ->get()
+            ->map(fn (Report $r) => [
+                'id' => $r->id,
+                'code' => $r->report_code,
+                'title' => $r->title,
+                'category' => $r->category?->name ?? '-',
+                'pelapor' => $r->user?->name ?? 'Warga',
+                'petugas' => $r->petugas?->name ?? '-',
+                'location' => $r->location,
+                'status' => $r->status,
+                'status_label' => $r->status_label,
+                'date' => $r->created_at->format('d M Y'),
+                'lat' => (float) $r->latitude,
+                'lng' => (float) $r->longitude,
+                'print_url' => route('admin.reports.print-single', $r),
+            ])
+            ->values();
+
         return view('dashboard.admin', compact(
             'kpi',
             'pendingReports',
@@ -129,7 +151,8 @@ class ReportController extends Controller
             'categoryRecap',
             'latestReviews',
             'chart',
-            'allReportsForPrint'
+            'allReportsForPrint',
+            'mapReports'
         ));
     }
 

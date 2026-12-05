@@ -15,25 +15,28 @@
     <div class="card-body">
         <div class="row g-3">
             <div class="col-md-3 text-center">
-                <div id="avatarInitial"
-                     class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center mx-auto {{ $photoUrl ? 'd-none' : '' }}"
-                     style="width:96px;height:96px;font-size:2.2rem;font-weight:700;">
-                    {{ strtoupper(substr($profileUser->name ?? 'U', 0, 1)) }}
-                </div>
-                <img id="avatarPreview" src="{{ $photoUrl }}" alt="Foto profil"
-                     class="rounded-circle mx-auto {{ $photoUrl ? 'd-block' : 'd-none' }}"
-                     style="width:96px;height:96px;object-fit:cover;">
+                @if ($photoUrl)
+                    <img id="avatarPreview" src="{{ $photoUrl }}" alt="Foto profil"
+                         class="rounded-circle mx-auto d-block border"
+                         style="width:96px;height:96px;object-fit:cover;">
+                @else
+                    <div id="avatarInitial"
+                         class="rounded-circle bg-primary-subtle text-primary align-items-center justify-content-center mx-auto"
+                         style="width:96px;height:96px;font-size:2.2rem;font-weight:700;display:flex;">
+                        {{ strtoupper(substr($profileUser->name ?? 'U', 0, 1)) }}
+                    </div>
+                    <img id="avatarPreview" src="" alt="Foto profil"
+                         class="rounded-circle mx-auto d-none border"
+                         style="width:96px;height:96px;object-fit:cover;">
+                @endif
 
-                <form action="{{ route($photoUpdateRoute) }}" method="POST" enctype="multipart/form-data" class="mt-3">
+                <form id="photoUploadForm" action="{{ route($photoUpdateRoute) }}" method="POST" enctype="multipart/form-data" class="mt-3">
                     @csrf
                     <input type="file" id="photoInput" name="photo" accept="image/png,image/jpeg,image/webp" class="d-none">
                     <div class="d-grid gap-2">
-                        <label for="photoInput" class="btn btn-outline-secondary btn-sm mb-0">
-                            <i class="fa-solid fa-camera me-1"></i>Pilih Foto
+                        <label for="photoInput" id="pickPhotoLabel" class="btn btn-outline-primary btn-sm mb-0" style="cursor:pointer;">
+                            <i class="fa-solid fa-camera me-1"></i>{{ $photoUrl ? 'Ganti Foto' : 'Pilih & Unggah Foto' }}
                         </label>
-                        <button type="submit" class="btn btn-primary btn-sm d-none" id="savePhotoBtn">
-                            <i class="fa-solid fa-floppy-disk me-1"></i>Simpan Foto
-                        </button>
                         @if ($photoUrl)
                             <button type="submit" form="deletePhotoForm" class="btn btn-outline-danger btn-sm"
                                     onclick="return confirm('Hapus foto profil?')">
@@ -41,7 +44,7 @@
                             </button>
                         @endif
                     </div>
-                    <div class="form-text">JPG, PNG, atau WEBP. Maks 2 MB.</div>
+                    <div class="form-text">JPG, PNG, atau WEBP. Maks 2 MB (otomatis tersimpan setelah dipilih).</div>
                     @error('photo')
                         <div class="text-danger small mt-1">{{ $message }}</div>
                     @enderror
@@ -130,15 +133,15 @@
     </div>
 </div>
 
-@push('scripts')
 <script>
-    document.addEventListener('DOMContentLoaded', function () {
+    (function () {
         const photoInput = document.getElementById('photoInput');
-        const saveBtn = document.getElementById('savePhotoBtn');
+        const uploadForm = document.getElementById('photoUploadForm');
+        const pickLabel = document.getElementById('pickPhotoLabel');
         const preview = document.getElementById('avatarPreview');
         const initial = document.getElementById('avatarInitial');
 
-        if (!photoInput) return;
+        if (!photoInput || !uploadForm) return;
 
         photoInput.addEventListener('change', function () {
             const file = this.files[0];
@@ -153,9 +156,13 @@
             preview.src = URL.createObjectURL(file);
             preview.classList.remove('d-none');
             preview.classList.add('d-block');
-            if (initial) initial.classList.add('d-none');
-            saveBtn.classList.remove('d-none');
+            if (initial) initial.style.display = 'none';
+
+            if (pickLabel) {
+                pickLabel.innerHTML = '<i class="fa-solid fa-spinner fa-spin me-1"></i>Mengunggah...';
+            }
+
+            uploadForm.submit();
         });
-    });
+    })();
 </script>
-@endpush
