@@ -14,7 +14,9 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     public const ROLE_USER = 'user';
+
     public const ROLE_ADMIN = 'admin';
+
     public const ROLE_PETUGAS = 'petugas';
 
     protected $fillable = [
@@ -55,11 +57,15 @@ class User extends Authenticatable
      */
     public function passwordExpiredForDemo(): bool
     {
+<<<<<<< HEAD
         if (! config('sigap.password_demo_mode', true)) {
             return false;
         }
 
         return $this->password_changed_at !== null && $this->password_changed_at->diffInSeconds(now()) > 5;
+=======
+        return $this->password_changed_at !== null && $this->password_changed_at->diffInSeconds(now()) > 180;
+>>>>>>> afb3bb8db64b9f8bc454d321928830283f3bfe30
     }
 
     /**

@@ -106,17 +106,23 @@
             left: 0;
             width: 100%;
             z-index: 1030;
-            background: linear-gradient(180deg, #0F294A 0%, #102d4d 100%);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border-bottom: 1px solid rgba(255,255,255,0.10);
-            transition: background-color .3s ease, border-color .3s ease, box-shadow .3s ease;
+            background: #123B5D;
+            box-shadow: 0 2px 10px rgba(18, 59, 93, 0.12);
+            border-bottom: 1px solid rgba(234, 242, 248, 0.10);
+            transition: background-color .2s ease, box-shadow .2s ease, border-color .2s ease;
         }
 
-        .site-header.navbar-solid {
-            background: linear-gradient(180deg, #0F294A 0%, #0d2341 100%);
-            box-shadow: 0 12px 30px rgba(15, 23, 42, 0.18);
-            border-bottom-color: rgba(255,255,255,0.12);
+        .site-header.landing-navbar {
+            background: transparent;
+            box-shadow: none;
+            border-bottom: 0;
+        }
+
+        .site-header.navbar-solid,
+        .site-header.landing-navbar.navbar-solid {
+            background: #123B5D;
+            box-shadow: 0 3px 12px rgba(18, 59, 93, 0.16);
+            border-bottom: 1px solid rgba(234, 242, 248, 0.12);
         }
 
         .site-header .navbar {
@@ -181,7 +187,7 @@
 
         .site-header .nav-link {
             position: relative;
-            color: #cbd5e1;
+            color: #EAF2F8;
             font-weight: 600;
             font-size: .92rem;
             padding: .85rem 1rem;
@@ -189,11 +195,14 @@
         }
 
         .site-header .nav-link:hover,
-        .site-header .nav-link:focus-visible,
-        .site-header .nav-link.active {
-            color: #ffffff;
+        .site-header .nav-link:focus-visible {
+            color: #38BFA0;
             text-decoration: none;
             outline: none;
+        }
+
+        .site-header .nav-link.active {
+            color: #EAF2F8;
             font-weight: 700;
         }
 
@@ -204,7 +213,7 @@
             right: 1rem;
             bottom: .4rem;
             height: 2px;
-            background: #fbbf24;
+            background: #F59E0B;
             border-radius: 999px;
             transform: scaleX(0);
             transform-origin: center;
@@ -212,8 +221,13 @@
         }
 
         .site-header .nav-link:hover::after,
-        .site-header .nav-link:focus-visible::after,
+        .site-header .nav-link:focus-visible::after {
+            background: #38BFA0;
+            transform: scaleX(1);
+        }
+
         .site-header .nav-link.active::after {
+            background: #F59E0B;
             transform: scaleX(1);
         }
 
@@ -478,6 +492,45 @@
                 word-break: break-word;
             }
         }
+
+        .lp-layout-main {
+            width: 100%;
+            max-width: none;
+            margin: 0;
+            padding: 0;
+            overflow: hidden;
+        }
+
+        .site-header {
+            height: 72px;
+        }
+
+        .site-header .container {
+            min-height: 72px;
+        }
+
+        @media (max-width: 991.98px) {
+            .lp-layout-main { padding-top: 0; }
+
+            .site-header,
+            .site-header .navbar {
+                height: auto;
+            }
+
+            .site-header.landing-navbar:not(.navbar-solid) .navbar-collapse {
+                background: transparent;
+                border-top: 0;
+                margin: 0 -1rem;
+                padding: .5rem 1rem 1rem;
+            }
+        }
+
+        .site-header.landing-navbar:not(.navbar-solid) .navbar-collapse {
+            background: rgba(18, 59, 93, 0.20);
+            border-top: 0;
+            margin: 0 -1rem;
+            padding: .5rem 1rem 1rem;
+        }
     </style>
     @if ($isPublicLayout)
     <style>
@@ -497,6 +550,25 @@
     @stack('styles')
 </head>
 <body>
+@php
+    $isPublicLayout = request()->routeIs([
+        'landing',
+        'login',
+        'login.attempt',
+        'register',
+        'register.store',
+        'password.request',
+        'password.email',
+        'password.reset',
+        'password.update',
+        'petugas.login',
+        'petugas.login.attempt',
+        'admin.login',
+        'admin.login.attempt',
+    ]);
+    $showDashboardHeader = request()->routeIs('dashboard') && auth()->check();
+    $isLandingPage = request()->routeIs('landing');
+@endphp
 
 @if ($showDashboardHeader)
 <header class="app-auth-header">
@@ -527,7 +599,7 @@
 @endif
 
 @if ($isPublicLayout)
-<nav class="navbar navbar-expand-lg site-header bg-[#0F294A] border-b border-white/10 sticky top-0 z-50" aria-label="Navigasi utama">
+<nav class="navbar navbar-expand-lg site-header {{ $isLandingPage ? 'landing-navbar' : '' }} sticky top-0 z-50" aria-label="Navigasi utama">
     <div class="container d-flex align-items-center justify-content-between w-100 px-6 px-md-12">
         <a class="brand-identity" href="#top" aria-label="Kembali ke bagian atas halaman">
             <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="Logo SIGAP" class="brand-logo-img h-8 md:h-10" loading="eager">
@@ -541,16 +613,10 @@
         <div class="collapse navbar-collapse justify-content-end" id="mainNav">
             <ul class="navbar-nav gap-lg-2 ms-auto mb-0">
                 <li class="nav-item">
-                    <a class="nav-link text-slate-200 hover:text-white" href="#cara-kerjanya" data-scroll-link aria-current="false">Prosedur Pelaporan</a>
+                    <a class="nav-link text-slate-200 hover:text-white" href="#top" data-scroll-link aria-current="false">Beranda</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-slate-200 hover:text-white" href="#yang-bisa-dilaporkan" data-scroll-link aria-current="false">Ruang Lingkup</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link text-slate-200 hover:text-white" href="#visi-misi" data-scroll-link aria-current="false">Tentang Kami</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link text-slate-200 hover:text-white" href="#hasil-pekerjaan" data-scroll-link aria-current="false">Capaian Kinerja</a>
+                    <a class="nav-link text-slate-200 hover:text-white" href="#hasil-pekerjaan" data-scroll-link aria-current="false">Laporan Publik</a>
                 </li>
                 <li class="nav-item">
                     <a class="nav-link text-slate-200 hover:text-white" href="#faq" data-scroll-link aria-current="false">FAQ</a>
@@ -561,7 +627,7 @@
 </nav>
 @endif
 
-<main class="{{ $showDashboardHeader ? 'container app-auth-main py-4' : 'container py-4' }}" id="top">
+<main class="{{ $isLandingPage ? 'lp-layout-main' : ($showDashboardHeader ? 'container app-auth-main py-4' : 'container py-4') }}" id="top">
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             {{ session('success') }}
@@ -605,6 +671,15 @@
                         <p class="mb-0 !text-slate-200 text-slate-200 fw-semibold" style="font-size: 0.9rem; line-height: 1.7;">
                             Kode Wilayah: <span class="!text-slate-200 text-slate-200 fw-normal">57127</span>
                         </p>
+<footer class="bg-slate-900 text-slate-200 border-t border-slate-800" style="background:#102a43;">
+    <div class="container py-5" style="max-width:1160px">
+        <div class="row g-4 align-items-start">
+            <div class="col-12 col-lg-5">
+                <div class="d-flex align-items-center gap-3">
+                    <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="Logo SIGAP" style="height:58px;width:auto;object-fit:contain">
+                    <div>
+                        <h3 class="mb-1 text-white fw-bold" style="font-size:1.05rem">SIGAP</h3>
+                        <p class="mb-0 text-slate-200" style="font-size:.9rem;line-height:1.7">Sistem Informasi Pengaduan Masyarakat</p>
                     </div>
                 </div>
             </div>
@@ -660,36 +735,34 @@
                         <li><a href="{{ $kontak['website_url'] }}" target="_blank" rel="noopener noreferrer" class="footer-link">Website Kelurahan</a></li>
                     @endif
                     <li><a href="{{ $kontak['instagram_url'] }}" target="_blank" rel="noopener noreferrer" class="footer-link">Instagram</a></li>
+            <div class="col-6 col-lg-3">
+                <h4 class="text-white fw-bold mb-3" style="font-size:1rem">Navigasi</h4>
+                <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size:.9rem">
+                    <li><a href="#cara-kerjanya" class="footer-link">Alur Pengaduan</a></li>
+                    <li><a href="#yang-bisa-dilaporkan" class="footer-link">Kategori Layanan</a></li>
+                    <li><a href="#hasil-pekerjaan" class="footer-link">Hasil Pekerjaan</a></li>
+                </ul>
+            </div>
+
+            <div class="col-6 col-lg-4">
+                <h4 class="text-white fw-bold mb-3" style="font-size:1rem">Akses Sistem</h4>
+                <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size:.9rem">
+                    @auth
+                        <li><a href="{{ route('dashboard') }}" class="footer-link">Dashboard</a></li>
+                    @else
+                        <li><a href="{{ route('login') }}" class="footer-link">Masuk</a></li>
+                        <li><a href="{{ route('register') }}" class="footer-link">Daftar</a></li>
+                    @endauth
                 </ul>
             </div>
         </div>
 
         <div class="border-top border-slate-800 mt-4 pt-4 text-center small !text-slate-200 text-slate-200" style="letter-spacing: 0.01em;">
             © 2026 Platform SIGAP — Sistem Informasi Gerak Aduan Publik
+        <div class="border-top border-slate-800 mt-4 pt-4 text-center small text-slate-200" style="letter-spacing:.01em">
+            © {{ date('Y') }} SIGAP — Sistem Informasi Pengaduan Masyarakat
         </div>
     </div>
-
-    <style>
-        .footer-link {
-            text-decoration: none;
-            transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
-        }
-
-        .footer-link:hover,
-        .footer-link:focus-visible {
-            color: #fbbf24 !important;
-            text-decoration: none;
-            opacity: 1;
-            transform: translateX(2px);
-        }
-
-        @media (max-width: 991.98px) {
-            .footer-link span,
-            .footer-link {
-                word-break: break-word;
-            }
-        }
-    </style>
 </footer>
 @endif
 
