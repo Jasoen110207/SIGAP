@@ -24,6 +24,7 @@
         'admin.login.attempt',
     ]);
     $showDashboardHeader = request()->routeIs('dashboard') && auth()->check();
+    $isLandingPage = request()->routeIs('landing');
 @endphp
 
 <!DOCTYPE html>
@@ -40,6 +41,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
     <style>
         :root {
             --ink: #1c2733;
@@ -189,9 +191,10 @@
             position: relative;
             color: #EAF2F8;
             font-weight: 600;
-            font-size: .92rem;
-            padding: .85rem 1rem;
+            font-size: .9rem;
+            padding: .85rem .85rem;
             transition: color .2s ease;
+            white-space: nowrap;
         }
 
         .site-header .nav-link:hover,
@@ -209,8 +212,8 @@
         .site-header .nav-link::after {
             content: "";
             position: absolute;
-            left: 1rem;
-            right: 1rem;
+            left: .85rem;
+            right: .85rem;
             bottom: .4rem;
             height: 2px;
             background: #F59E0B;
@@ -436,47 +439,6 @@
             }
         }
 
-        footer,
-        footer p,
-        footer span,
-        footer li,
-        footer a,
-        footer svg {
-            color: rgb(226 232 240) !important;
-        }
-
-        footer h3,
-        footer h4,
-        footer .text-white,
-        footer .text-white-50 {
-            color: #ffffff !important;
-        }
-
-        .footer-link {
-            text-decoration: none;
-            transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
-            color: rgb(226 232 240) !important;
-        }
-
-        .footer-link:hover,
-        .footer-link:focus-visible,
-        .footer-link:hover span,
-        .footer-link:focus-visible span,
-        .footer-link:hover svg,
-        .footer-link:focus-visible svg {
-            color: #fbbf24 !important;
-            text-decoration: none;
-            opacity: 1;
-            transform: translateX(2px);
-        }
-
-        footer svg {
-            stroke: currentColor;
-        }
-
-        /* Background batik untuk footer.
-           Angka .62 dan .80 = tebal lapisan biru. Makin kecil, batik makin jelas.
-           420px = ukuran motif (gambar asli 512px, jangan dibesarkan lebih dari itu). */
         .footer-batik {
             background-color: #0F294A;
             background-image:
@@ -484,13 +446,6 @@
                 url('/img/batik.jpeg');
             background-size: auto, 420px;
             background-repeat: no-repeat, repeat;
-        }
-
-        @media (max-width: 991.98px) {
-            .footer-link span,
-            .footer-link {
-                word-break: break-word;
-            }
         }
 
         .lp-layout-main {
@@ -531,12 +486,17 @@
             margin: 0 -1rem;
             padding: .5rem 1rem 1rem;
         }
+
+        /* Paksa menu navbar tampil di desktop (mengatasi konflik class .collapse Tailwind vs Bootstrap) */
+        @media (min-width: 992px) {
+            .site-header .navbar-collapse.collapse {
+                display: flex !important;
+                visibility: visible !important;
+            }
+        }
     </style>
     @if ($isPublicLayout)
     <style>
-        /* Background batik terang di belakang konten landing.
-           Angka .82 = tebal lapisan putih. Makin kecil, batik makin jelas.
-           380px = ukuran motif (gambar asli 512px). */
         body {
             background-color: #f6f7f8;
             background-image:
@@ -550,25 +510,6 @@
     @stack('styles')
 </head>
 <body>
-@php
-    $isPublicLayout = request()->routeIs([
-        'landing',
-        'login',
-        'login.attempt',
-        'register',
-        'register.store',
-        'password.request',
-        'password.email',
-        'password.reset',
-        'password.update',
-        'petugas.login',
-        'petugas.login.attempt',
-        'admin.login',
-        'admin.login.attempt',
-    ]);
-    $showDashboardHeader = request()->routeIs('dashboard') && auth()->check();
-    $isLandingPage = request()->routeIs('landing');
-@endphp
 
 @if ($showDashboardHeader)
 <header class="app-auth-header">
@@ -599,10 +540,13 @@
 @endif
 
 @if ($isPublicLayout)
-<nav class="navbar navbar-expand-lg site-header {{ $isLandingPage ? 'landing-navbar' : '' }} sticky top-0 z-50" aria-label="Navigasi utama">
-    <div class="container d-flex align-items-center justify-content-between w-100 px-6 px-md-12">
-        <a class="brand-identity" href="#top" aria-label="Kembali ke bagian atas halaman">
-            <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="Logo SIGAP" class="brand-logo-img h-8 md:h-10" loading="eager">
+<nav class="navbar navbar-expand-lg site-header sticky top-0 z-50" aria-label="Navigasi utama">
+    <div class="container flex items-center justify-between w-full px-6 md:px-12">
+        <a class="brand-identity" href="{{ $isLandingPage ? '#top' : url('/') }}" aria-label="Beranda SIGAP">
+            <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}"
+                 alt="Logo SIGAP"
+                 class="brand-logo-img h-8 md:h-10"
+                 loading="eager">
         </a>
 
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
@@ -611,15 +555,38 @@
         </button>
 
         <div class="collapse navbar-collapse justify-content-end" id="mainNav">
-            <ul class="navbar-nav gap-lg-2 ms-auto mb-0">
+            <ul class="navbar-nav gap-lg-1 ms-auto mb-0 items-lg-center">
                 <li class="nav-item">
-                    <a class="nav-link text-slate-200 hover:text-white" href="#top" data-scroll-link aria-current="false">Beranda</a>
+                    <a class="nav-link" href="{{ $isLandingPage ? '#top' : url('/') }}" @if($isLandingPage) data-scroll-link @endif>Beranda</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-slate-200 hover:text-white" href="#hasil-pekerjaan" data-scroll-link aria-current="false">Laporan Publik</a>
+                    <a class="nav-link" href="{{ $isLandingPage ? '#cara-kerjanya' : url('/#cara-kerjanya') }}" @if($isLandingPage) data-scroll-link @endif>Prosedur</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-slate-200 hover:text-white" href="#faq" data-scroll-link aria-current="false">FAQ</a>
+                    <a class="nav-link" href="{{ $isLandingPage ? '#yang-bisa-dilaporkan' : url('/#yang-bisa-dilaporkan') }}" @if($isLandingPage) data-scroll-link @endif>Ruang Lingkup</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ $isLandingPage ? '#visi-misi' : url('/#visi-misi') }}" @if($isLandingPage) data-scroll-link @endif>Visi & Misi</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ $isLandingPage ? '#hasil-pekerjaan' : url('/#hasil-pekerjaan') }}" @if($isLandingPage) data-scroll-link @endif>Capaian Kinerja</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ $isLandingPage ? '#rating-warga' : url('/#rating-warga') }}" @if($isLandingPage) data-scroll-link @endif>Rating</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ $isLandingPage ? '#faq' : url('/#faq') }}" @if($isLandingPage) data-scroll-link @endif>FAQ</a>
+                </li>
+                <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+                    @auth
+                        <a href="{{ route('dashboard') }}" class="inline-flex items-center rounded-full bg-amber-500 px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400">
+                            Dashboard
+                        </a>
+                    @else
+                        <a href="{{ route('login') }}" class="inline-flex items-center rounded-full bg-amber-500 px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400">
+                            Masuk
+                        </a>
+                    @endauth
                 </li>
             </ul>
         </div>
@@ -627,7 +594,7 @@
 </nav>
 @endif
 
-<main class="{{ $isLandingPage ? 'lp-layout-main' : ($showDashboardHeader ? 'container app-auth-main py-4' : 'container py-4') }}" id="top">
+<main class="{{ $isLandingPage ? 'lp-layout-main' : ($showDashboardHeader ? 'container app-auth-main py-4' : 'container py-4') }}" id="pageMain">
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             {{ session('success') }}
@@ -658,55 +625,51 @@
 </main>
 
 @if ($isPublicLayout)
-<footer class="footer-batik border-t border-slate-800">
-    <div class="container py-5 py-md-6" style="max-width: 1200px;">
-        <div class="row g-4 g-lg-5 align-items-start">
-            <div class="col-12 col-lg-4">
-                <div class="d-flex align-items-start gap-3 gap-lg-4">
-                    <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="Logo SIGAP" class="img-fluid" style="height: 58px; width: auto; object-fit: contain; flex-shrink: 0;">
-                    <div>
-                        <h3 class="mb-2 text-white fw-bold" style="font-size: 1.05rem; line-height: 1.4;">Platform Layanan SIGAP</h3>
-                        <p class="mb-2 !text-slate-200 text-slate-200" style="font-size: 0.9rem; line-height: 1.7; margin: 0;">Kelurahan Mojosongo</p>
-                        <p class="mb-2 !text-slate-200 text-slate-200" style="font-size: 0.9rem; line-height: 1.7; margin: 0;">Mojosongo, Jebres, Surakarta, Jawa Tengah</p>
-                        <p class="mb-0 !text-slate-200 text-slate-200 fw-semibold" style="font-size: 0.9rem; line-height: 1.7;">
-                            Kode Wilayah: <span class="!text-slate-200 text-slate-200 fw-normal">57127</span>
+<footer class="footer-batik border-t border-slate-800 text-slate-200">
+    <div class="mx-auto max-w-[1200px] px-6 py-12 md:px-10">
+        <div class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12 lg:gap-10 items-start">
+            <div class="lg:col-span-4">
+                <div class="flex items-start gap-4">
+                    <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}"
+                         alt="Logo SIGAP"
+                         class="h-14 w-auto shrink-0 object-contain">
+                    <div class="space-y-1.5 text-sm leading-relaxed">
+                        <h3 class="text-base font-bold text-white">Platform Layanan SIGAP</h3>
+                        <p class="text-slate-200">Kelurahan Mojosongo</p>
+                        <p class="text-slate-200">Mojosongo, Jebres, Surakarta, Jawa Tengah</p>
+                        <p class="font-semibold text-slate-200">
+                            Kode Wilayah: <span class="font-normal text-slate-200">57127</span>
                         </p>
-<footer class="bg-slate-900 text-slate-200 border-t border-slate-800" style="background:#102a43;">
-    <div class="container py-5" style="max-width:1160px">
-        <div class="row g-4 align-items-start">
-            <div class="col-12 col-lg-5">
-                <div class="d-flex align-items-center gap-3">
-                    <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="Logo SIGAP" style="height:58px;width:auto;object-fit:contain">
-                    <div>
-                        <h3 class="mb-1 text-white fw-bold" style="font-size:1.05rem">SIGAP</h3>
-                        <p class="mb-0 text-slate-200" style="font-size:.9rem;line-height:1.7">Sistem Informasi Pengaduan Masyarakat</p>
                     </div>
                 </div>
             </div>
 
-            <div class="col-12 col-md-6 col-lg-3">
-                <h4 class="text-white fw-bold mb-3 mb-lg-4" style="font-size: 1rem;">Hubungi Kami</h4>
-                <ul class="list-unstyled d-grid gap-3 mb-0" style="font-size: 0.9rem;">
+            <div class="lg:col-span-3">
+                <h4 class="mb-4 text-base font-bold text-white">Hubungi Kami</h4>
+                <ul class="space-y-3 text-sm">
                     <li>
-                        <a href="tel:{{ $kontak['telepon_link'] }}" class="footer-link d-inline-flex align-items-start gap-2">
-                            <svg class="flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="margin-top: 2px;">
+                        <a href="tel:{{ $kontak['telepon_link'] }}"
+                           class="inline-flex items-start gap-2.5 text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">
+                            <svg class="mt-0.5 h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.86 19.86 0 0 1 3.08 4.18 2 2 0 0 1 5.06 2h3a2 2 0 0 1 2 1.72l.43 2.08a2 2 0 0 1-.55 1.92L8.8 9.16a16 16 0 0 0 6.05 6.05l1.44-1.14a2 2 0 0 1 1.92-.55l2.08.43A2 2 0 0 1 22 16.92Z"/>
                             </svg>
                             <span>{{ $kontak['telepon_tampil'] }}</span>
                         </a>
                     </li>
                     <li>
-                        <a href="mailto:{{ $kontak['email'] }}" class="footer-link d-inline-flex align-items-start gap-2">
-                            <svg class="flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="margin-top: 2px;">
+                        <a href="mailto:{{ $kontak['email'] }}"
+                           class="inline-flex items-start gap-2.5 text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">
+                            <svg class="mt-0.5 h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-11Z"/>
                                 <path d="m4.75 7 7.25 5.5 7.25-5.5"/>
                             </svg>
-                            <span>{{ $kontak['email'] }}</span>
+                            <span class="break-all">{{ $kontak['email'] }}</span>
                         </a>
                     </li>
                     <li>
-                        <a href="{{ $kontak['instagram_url'] }}" target="_blank" rel="noopener noreferrer" class="footer-link d-inline-flex align-items-start gap-2">
-                            <svg class="flex-shrink-0" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true" style="margin-top: 2px;">
+                        <a href="{{ $kontak['instagram_url'] }}" target="_blank" rel="noopener noreferrer"
+                           class="inline-flex items-start gap-2.5 text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">
+                            <svg class="mt-0.5 h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                                 <rect x="3.5" y="3.5" width="17" height="17" rx="4"/>
                                 <circle cx="12" cy="12" r="4"/>
                                 <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
@@ -717,50 +680,30 @@
                 </ul>
             </div>
 
-            <div class="col-12 col-md-6 col-lg-2">
-                <h4 class="text-white fw-bold mb-3 mb-lg-4" style="font-size: 1rem;">Layanan</h4>
-                <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size: 0.9rem;">
-                    <li><a href="{{ route('register') }}" class="footer-link">Buat Laporan</a></li>
-                    <li><a href="{{ route('login') }}" class="footer-link">Masuk</a></li>
-                    <li><a href="{{ url('/') }}#cara-kerjanya" class="footer-link">Prosedur Pelaporan</a></li>
-                    <li><a href="{{ url('/') }}#faq" class="footer-link">FAQ</a></li>
+            <div class="lg:col-span-2">
+                <h4 class="mb-4 text-base font-bold text-white">Layanan</h4>
+                <ul class="space-y-2.5 text-sm">
+                    <li><a href="{{ route('register') }}" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Buat Laporan</a></li>
+                    <li><a href="{{ route('login') }}" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Masuk</a></li>
+                    <li><a href="{{ url('/') }}#cara-kerjanya" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Prosedur Pelaporan</a></li>
+                    <li><a href="{{ url('/') }}#faq" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">FAQ</a></li>
                 </ul>
             </div>
 
-            <div class="col-12 col-md-6 col-lg-3">
-                <h4 class="text-white fw-bold mb-3 mb-lg-4" style="font-size: 1rem;">Tautan Terkait</h4>
-                <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size: 0.9rem;">
-                    <li><a href="https://surakarta.go.id" target="_blank" rel="noopener noreferrer" class="footer-link">Pemerintah Kota Surakarta</a></li>
+            <div class="lg:col-span-3">
+                <h4 class="mb-4 text-base font-bold text-white">Tautan Terkait</h4>
+                <ul class="space-y-2.5 text-sm">
+                    <li><a href="https://surakarta.go.id" target="_blank" rel="noopener noreferrer" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Pemerintah Kota Surakarta</a></li>
                     @if (!empty($kontak['website_url']))
-                        <li><a href="{{ $kontak['website_url'] }}" target="_blank" rel="noopener noreferrer" class="footer-link">Website Kelurahan</a></li>
+                        <li><a href="{{ $kontak['website_url'] }}" target="_blank" rel="noopener noreferrer" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Website Kelurahan</a></li>
                     @endif
-                    <li><a href="{{ $kontak['instagram_url'] }}" target="_blank" rel="noopener noreferrer" class="footer-link">Instagram</a></li>
-            <div class="col-6 col-lg-3">
-                <h4 class="text-white fw-bold mb-3" style="font-size:1rem">Navigasi</h4>
-                <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size:.9rem">
-                    <li><a href="#cara-kerjanya" class="footer-link">Alur Pengaduan</a></li>
-                    <li><a href="#yang-bisa-dilaporkan" class="footer-link">Kategori Layanan</a></li>
-                    <li><a href="#hasil-pekerjaan" class="footer-link">Hasil Pekerjaan</a></li>
-                </ul>
-            </div>
-
-            <div class="col-6 col-lg-4">
-                <h4 class="text-white fw-bold mb-3" style="font-size:1rem">Akses Sistem</h4>
-                <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size:.9rem">
-                    @auth
-                        <li><a href="{{ route('dashboard') }}" class="footer-link">Dashboard</a></li>
-                    @else
-                        <li><a href="{{ route('login') }}" class="footer-link">Masuk</a></li>
-                        <li><a href="{{ route('register') }}" class="footer-link">Daftar</a></li>
-                    @endauth
+                    <li><a href="{{ $kontak['instagram_url'] }}" target="_blank" rel="noopener noreferrer" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Instagram</a></li>
                 </ul>
             </div>
         </div>
 
-        <div class="border-top border-slate-800 mt-4 pt-4 text-center small !text-slate-200 text-slate-200" style="letter-spacing: 0.01em;">
+        <div class="mt-10 border-t border-slate-700/80 pt-6 text-center text-xs tracking-wide text-slate-200 sm:text-sm">
             © 2026 Platform SIGAP — Sistem Informasi Gerak Aduan Publik
-        <div class="border-top border-slate-800 mt-4 pt-4 text-center small text-slate-200" style="letter-spacing:.01em">
-            © {{ date('Y') }} SIGAP — Sistem Informasi Pengaduan Masyarakat
         </div>
     </div>
 </footer>
@@ -772,8 +715,12 @@
     document.addEventListener('DOMContentLoaded', function () {
         const header = document.querySelector('.site-header');
         const links = Array.from(document.querySelectorAll('[data-scroll-link]'));
-        const sections = links
-            .map((link) => document.querySelector(link.getAttribute('href')))
+        const navItems = links
+            .map((link) => {
+                const href = link.getAttribute('href');
+                const target = href ? document.querySelector(href) : null;
+                return target ? { link, target } : null;
+            })
             .filter(Boolean);
 
         const setActiveLink = (activeLink) => {
@@ -784,13 +731,38 @@
             });
         };
 
-        const applyHeaderState = () => {
-            const shouldSolid = window.scrollY > 40;
-            header.classList.toggle('navbar-solid', shouldSolid);
+        const syncScrollSpy = () => {
+            if (header) {
+                header.classList.toggle('navbar-solid', window.scrollY > 40);
+            }
+
+            if (!navItems.length) return;
+
+            // Jika mentok paling bawah halaman, aktifkan menu terakhir (FAQ)
+            if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+                setActiveLink(navItems[navItems.length - 1].link);
+                return;
+            }
+
+            // Garis baca mata: 150px di bawah puncak layar
+            const triggerLine = 150;
+            let currentActive = navItems[0].link;
+
+            for (const item of navItems) {
+                if (item.target.id === 'top') continue;
+
+                const rect = item.target.getBoundingClientRect();
+                if (rect.top <= triggerLine) {
+                    currentActive = item.link;
+                }
+            }
+
+            setActiveLink(currentActive);
         };
 
-        applyHeaderState();
-        window.addEventListener('scroll', applyHeaderState, { passive: true });
+        syncScrollSpy();
+        window.addEventListener('scroll', syncScrollSpy, { passive: true });
+        window.addEventListener('resize', syncScrollSpy, { passive: true });
 
         const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -811,28 +783,6 @@
                 }
             });
         });
-
-        if (sections.length) {
-            const observer = new IntersectionObserver(
-                (entries) => {
-                    const visible = entries
-                        .filter((entry) => entry.isIntersecting)
-                        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-
-                    if (!visible) return;
-
-                    const activeId = `#${visible.target.id}`;
-                    const activeLink = links.find((link) => link.getAttribute('href') === activeId);
-                    if (activeLink) setActiveLink(activeLink);
-                },
-                {
-                    threshold: [0.2, 0.45, 0.7],
-                    rootMargin: '-12% 0px -30% 0px'
-                }
-            );
-
-            sections.forEach((section) => observer.observe(section));
-        }
     });
 </script>
 @endif

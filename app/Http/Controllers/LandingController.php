@@ -15,7 +15,7 @@ class LandingController extends Controller
         $hasCategoriesTable = Schema::hasTable('categories');
 
         if (! $hasReportsTable || ! $hasCategoriesTable) {
-            return view('landing-redesign', [
+            return view('landing', [
                 'stats' => [
                     'total' => 0,
                     'completed' => 0,
@@ -53,6 +53,6 @@ class LandingController extends Controller
 
         $categories = Category::orderBy('name')->get();
 
-        return view('landing-redesign', compact('stats', 'completedReports', 'ratedReports', 'categories'));
+        return view('landing', compact('stats', 'completedReports', 'ratedReports', 'categories'));
     }
 }

@@ -52,7 +52,7 @@ class User extends Authenticatable
     }
 
     /**
-     * Mengecek apakah password sudah melewati masa berlaku demo (180 detik).
+     * Mengecek apakah password sudah melewati masa berlaku demo (5 detik).
      * Digunakan untuk presentasi. Matikan lewat .env: PASSWORD_DEMO_MODE=false
      */
     public function passwordExpiredForDemo(): bool
@@ -61,7 +61,7 @@ class User extends Authenticatable
             return false;
         }
 
-        return $this->password_changed_at !== null && $this->password_changed_at->diffInSeconds(now()) > 180;
+        return $this->password_changed_at !== null && $this->password_changed_at->diffInSeconds(now()) > 5;
     }
 
     /**

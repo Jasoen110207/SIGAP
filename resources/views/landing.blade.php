@@ -1650,6 +1650,51 @@
     </div>
 </section>
 
+<section class="py-16 px-4 bg-white border-t border-slate-200/80">
+    <div class="mx-auto max-w-4xl">
+        <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-[#0F294A] via-[#1E3A5F] to-[#162C49] p-8 md:p-12 text-center shadow-xl border border-amber-400/25">
+            <div class="pointer-events-none absolute -right-12 -top-12 h-48 w-48 rounded-full bg-amber-400/15 blur-2xl"></div>
+            <div class="pointer-events-none absolute -left-12 -bottom-12 h-48 w-48 rounded-full bg-blue-400/15 blur-2xl"></div>
+
+            <div class="relative z-10">
+                <span class="inline-flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-400/15 px-4 py-1.5 text-xs font-extrabold uppercase tracking-widest text-amber-300 mb-4">
+                    <i class="fa-solid fa-bullhorn"></i> Mulai Sekarang
+                </span>
+
+                <h2 class="text-2xl md:text-4xl font-extrabold text-white tracking-tight leading-tight">
+                    Ada Keluhan Lingkungan di Sekitar Anda?
+                </h2>
+
+                <p class="mx-auto mt-3 max-w-2xl text-sm md:text-base text-slate-200 leading-relaxed">
+                    @auth
+                        Anda sudah masuk ke akun SIGAP. Pantau status pengaduan atau kirim laporan baru langsung melalui dashboard Anda.
+                    @else
+                        Segera buat akun warga untuk menyampaikan pengaduan dan memantau progres penanganannya secara langsung, atau masuk jika Anda sudah memiliki akun.
+                    @endauth
+                </p>
+
+                <div class="mt-7 flex flex-wrap items-center justify-center gap-3.5">
+                    @auth
+                        <a href="{{ route('dashboard') }}"
+                           class="inline-flex items-center gap-2 rounded-full bg-amber-400 px-7 py-3.5 text-sm md:text-base font-extrabold text-[#0F294A] shadow-lg shadow-amber-400/20 transition hover:-translate-y-0.5 hover:bg-amber-300">
+                            <i class="fa-solid fa-gauge-high"></i> Buka Dashboard
+                        </a>
+                    @else
+                        <a href="{{ route('register') }}"
+                           class="inline-flex items-center gap-2 rounded-full bg-amber-400 px-7 py-3.5 text-sm md:text-base font-extrabold text-[#0F294A] shadow-lg shadow-amber-400/20 transition hover:-translate-y-0.5 hover:bg-amber-300">
+                            <i class="fa-solid fa-user-plus"></i> Buat Akun Sekarang
+                        </a>
+                        <a href="{{ route('login') }}"
+                           class="inline-flex items-center gap-2 rounded-full border-2 border-white/80 bg-white/5 px-7 py-3.5 text-sm md:text-base font-bold text-white transition hover:-translate-y-0.5 hover:bg-white/15 hover:border-white">
+                            <i class="fa-solid fa-right-to-bracket"></i> Masuk ke Akun
+                        </a>
+                    @endauth
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
 <div class="lp-credit">
     Sistem Informasi Gerak Aduan Publik - SIGAP
 </div>
