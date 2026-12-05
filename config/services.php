@@ -12,6 +12,10 @@ return [
     | a conventional file to locate the various service credentials.
     |
     */
+    'sigap_ml' => [
+    'url' => env('SIGAP_ML_API_URL'),
+    'key' => env('SIGAP_ML_API_KEY'),
+],
 
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),

@@ -1,57 +1,16 @@
-@php
-    // ====== DATA KONTAK FOOTER: ubah di sini saja ======
-    $kontak = [
-        'telepon_tampil'  => '+62 89678522459',
-        'telepon_link'    => '+6289678522459',
-        'email'           => 'sigapkel@gmail.com',
-        'instagram_label' => 'Sigap_kel',
-        'instagram_url'   => 'https://instagram.com/iamtias._',
-        'website_url'     => null, // isi dengan alamat website kelurahan, kalau kosong linknya disembunyikan
-    ];
-    $isPublicLayout = request()->routeIs([
-        'landing',
-        'login',
-        'login.attempt',
-        'register',
-        'register.store',
-        'password.request',
-        'password.email',
-        'password.reset',
-        'password.update',
-        'petugas.login',
-        'petugas.login.attempt',
-        'admin.login',
-        'admin.login.attempt',
-    ]);
-    $showDashboardHeader = request()->routeIs('dashboard') && auth()->check();
-    $isLandingPage = request()->routeIs('landing');
-@endphp
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'SIGAP') — Sistem Informasi Gerak Aduan Publik</title>
-    <link rel="icon" type="image/png" href="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}">
+    <title>@yield('title', 'SIGAP') — Sistem Informasi & Ganti Aksi Pelaporan</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        if ('scrollRestoration' in history) {
-            history.scrollRestoration = 'manual';
-        }
-        if (window.location.hash) {
-            history.replaceState(null, '', window.location.pathname + window.location.search);
-        }
-    </script>
     <style>
         :root {
             --ink: #1c2733;
@@ -201,10 +160,9 @@
             position: relative;
             color: #EAF2F8;
             font-weight: 600;
-            font-size: .9rem;
-            padding: .85rem .85rem;
+            font-size: .92rem;
+            padding: .85rem 1rem;
             transition: color .2s ease;
-            white-space: nowrap;
         }
 
         .site-header .nav-link:hover,
@@ -222,8 +180,8 @@
         .site-header .nav-link::after {
             content: "";
             position: absolute;
-            left: .85rem;
-            right: .85rem;
+            left: 1rem;
+            right: 1rem;
             bottom: .4rem;
             height: 2px;
             background: #F59E0B;
@@ -449,20 +407,56 @@
             }
         }
 
-        .footer-batik {
-            background-color: #0F294A;
-            background-image:
-                linear-gradient(180deg, rgba(15,41,74,.62) 0%, rgba(11,29,53,.80) 100%),
-                url('/img/batik.jpeg');
-            background-size: auto, 420px;
-            background-repeat: no-repeat, repeat;
+        footer,
+        footer p,
+        footer span,
+        footer li,
+        footer a,
+        footer svg {
+            color: rgb(226 232 240) !important;
+        }
+
+        footer h3,
+        footer h4,
+        footer .text-white,
+        footer .text-white-50 {
+            color: #ffffff !important;
+        }
+
+        .footer-link {
+            text-decoration: none;
+            transition: color 0.2s ease, opacity 0.2s ease, transform 0.2s ease;
+            color: rgb(226 232 240) !important;
+        }
+
+        .footer-link:hover,
+        .footer-link:focus-visible,
+        .footer-link:hover span,
+        .footer-link:focus-visible span,
+        .footer-link:hover svg,
+        .footer-link:focus-visible svg {
+            color: #fbbf24 !important;
+            text-decoration: none;
+            opacity: 1;
+            transform: translateX(2px);
+        }
+
+        footer svg {
+            stroke: currentColor;
+        }
+
+        @media (max-width: 991.98px) {
+            .footer-link span,
+            .footer-link {
+                word-break: break-word;
+            }
         }
 
         .lp-layout-main {
             width: 100%;
             max-width: none;
             margin: 0;
-            padding: 0;
+            padding: 72px 0 0;
             overflow: hidden;
         }
 
@@ -475,51 +469,43 @@
         }
 
         @media (max-width: 991.98px) {
-            .lp-layout-main { padding-top: 0; }
+            .lp-layout-main { padding-top: 72px; }
 
             .site-header,
             .site-header .navbar {
                 height: auto;
             }
 
-            .site-header.landing-navbar:not(.navbar-solid) .navbar-collapse {
-                background: transparent;
-                border-top: 0;
+            .site-header .navbar-collapse {
+                background: #123B5D;
+                border-top: 1px solid rgba(234,242,248,.12);
                 margin: 0 -1rem;
                 padding: .5rem 1rem 1rem;
             }
         }
-
-        .site-header.landing-navbar:not(.navbar-solid) .navbar-collapse {
-            background: rgba(18, 59, 93, 0.20);
-            border-top: 0;
-            margin: 0 -1rem;
-            padding: .5rem 1rem 1rem;
-        }
-
-        /* Paksa menu navbar tampil di desktop (mengatasi konflik class .collapse Tailwind vs Bootstrap) */
-        @media (min-width: 992px) {
-            .site-header .navbar-collapse.collapse {
-                display: flex !important;
-                visibility: visible !important;
-            }
-        }
     </style>
-    @if ($isPublicLayout)
-    <style>
-        body {
-            background-color: #f6f7f8;
-            background-image:
-                linear-gradient(rgba(255,255,255,.82), rgba(255,255,255,.82)),
-                url('/img/batik.jpeg');
-            background-size: auto, 380px;
-            background-repeat: no-repeat, repeat;
-        }
-    </style>
-    @endif
     @stack('styles')
 </head>
 <body>
+@php
+    $isPublicLayout = request()->routeIs([
+        'landing',
+        'login',
+        'login.attempt',
+        'register',
+        'register.store',
+        'password.request',
+        'password.email',
+        'password.reset',
+        'password.update',
+        'petugas.login',
+        'petugas.login.attempt',
+        'admin.login',
+        'admin.login.attempt',
+    ]);
+    $showDashboardHeader = request()->routeIs('dashboard') && auth()->check();
+    $isLandingPage = request()->routeIs('landing');
+@endphp
 
 @if ($showDashboardHeader)
 <header class="app-auth-header">
@@ -550,13 +536,10 @@
 @endif
 
 @if ($isPublicLayout)
-<nav class="navbar navbar-expand-lg site-header sticky top-0 z-50" aria-label="Navigasi utama">
-    <div class="container flex items-center justify-between w-full px-6 md:px-12">
-        <a class="brand-identity" href="{{ $isLandingPage ? '#top' : url('/') }}" aria-label="Beranda SIGAP">
-            <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}"
-                 alt="Logo SIGAP"
-                 class="brand-logo-img h-8 md:h-10"
-                 loading="eager">
+<nav class="navbar navbar-expand-lg site-header border-b border-white/10 sticky top-0 z-50" aria-label="Navigasi utama">
+    <div class="container d-flex align-items-center justify-content-between w-100 px-6 px-md-12">
+        <a class="brand-identity" href="#top" aria-label="Kembali ke bagian atas halaman">
+            <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="Logo SIGAP" class="brand-logo-img h-8 md:h-10" loading="eager">
         </a>
 
         <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
@@ -565,38 +548,12 @@
         </button>
 
         <div class="collapse navbar-collapse justify-content-end" id="mainNav">
-            <ul class="navbar-nav gap-lg-1 ms-auto mb-0 items-lg-center">
+            <ul class="navbar-nav gap-lg-2 ms-auto mb-0">
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ $isLandingPage ? '#top' : url('/') }}" @if($isLandingPage) data-scroll-link @endif>Beranda</a>
+                    <a class="nav-link text-slate-200 hover:text-white" href="#top" data-scroll-link aria-current="false">Beranda</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" href="{{ $isLandingPage ? '#cara-kerjanya' : url('/#cara-kerjanya') }}" @if($isLandingPage) data-scroll-link @endif>Prosedur</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ $isLandingPage ? '#yang-bisa-dilaporkan' : url('/#yang-bisa-dilaporkan') }}" @if($isLandingPage) data-scroll-link @endif>Ruang Lingkup</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ $isLandingPage ? '#visi-misi' : url('/#visi-misi') }}" @if($isLandingPage) data-scroll-link @endif>Visi & Misi</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ $isLandingPage ? '#hasil-pekerjaan' : url('/#hasil-pekerjaan') }}" @if($isLandingPage) data-scroll-link @endif>Capaian Kinerja</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ $isLandingPage ? '#rating-warga' : url('/#rating-warga') }}" @if($isLandingPage) data-scroll-link @endif>Rating</a>
-                </li>
-                <li class="nav-item">
-                    <a class="nav-link" href="{{ $isLandingPage ? '#faq' : url('/#faq') }}" @if($isLandingPage) data-scroll-link @endif>FAQ</a>
-                </li>
-                <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
-                    @auth
-                        <a href="{{ route('dashboard') }}" class="inline-flex items-center rounded-full bg-amber-500 px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400">
-                            Dashboard
-                        </a>
-                    @else
-                        <a href="{{ route('login') }}" class="inline-flex items-center rounded-full bg-amber-500 px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400">
-                            Masuk
-                        </a>
-                    @endauth
+                    <a class="nav-link text-slate-200 hover:text-white" href="#hasil-pekerjaan" data-scroll-link aria-current="false">Laporan Publik</a>
                 </li>
             </ul>
         </div>
@@ -604,7 +561,7 @@
 </nav>
 @endif
 
-<main class="{{ $isLandingPage ? 'lp-layout-main' : ($showDashboardHeader ? 'container app-auth-main py-4' : 'container py-4') }}" id="pageMain">
+<main class="{{ $isLandingPage ? 'lp-layout-main' : ($showDashboardHeader ? 'container app-auth-main py-4' : 'container py-4') }}" id="top">
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             {{ session('success') }}
@@ -635,85 +592,43 @@
 </main>
 
 @if ($isPublicLayout)
-<footer class="footer-batik border-t border-slate-800 text-slate-200">
-    <div class="mx-auto max-w-[1200px] px-6 py-12 md:px-10">
-        <div class="grid grid-cols-1 gap-8 md:grid-cols-2 lg:grid-cols-12 lg:gap-10 items-start">
-            <div class="lg:col-span-4">
-                <div class="flex items-start gap-4">
-                    <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}"
-                         alt="Logo SIGAP"
-                         class="h-14 w-auto shrink-0 object-contain">
-                    <div class="space-y-1.5 text-sm leading-relaxed">
-                        <h3 class="text-base font-bold text-white">Platform Layanan SIGAP</h3>
-                        <p class="text-slate-200">Kelurahan Mojosongo</p>
-                        <p class="text-slate-200">Mojosongo, Jebres, Surakarta, Jawa Tengah</p>
-                        <p class="font-semibold text-slate-200">
-                            Kode Wilayah: <span class="font-normal text-slate-200">57127</span>
-                        </p>
+<footer class="bg-slate-900 text-slate-200 border-t border-slate-800" style="background:#102a43;">
+    <div class="container py-5" style="max-width:1160px">
+        <div class="row g-4 align-items-start">
+            <div class="col-12 col-lg-5">
+                <div class="d-flex align-items-center gap-3">
+                    <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="Logo SIGAP" style="height:58px;width:auto;object-fit:contain">
+                    <div>
+                        <h3 class="mb-1 text-white fw-bold" style="font-size:1.05rem">SIGAP</h3>
+                        <p class="mb-0 text-slate-200" style="font-size:.9rem;line-height:1.7">Sistem Informasi Pengaduan Masyarakat</p>
                     </div>
                 </div>
             </div>
 
-            <div class="lg:col-span-3">
-                <h4 class="mb-4 text-base font-bold text-white">Hubungi Kami</h4>
-                <ul class="space-y-3 text-sm">
-                    <li>
-                        <a href="tel:{{ $kontak['telepon_link'] }}"
-                           class="inline-flex items-start gap-2.5 text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">
-                            <svg class="mt-0.5 h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                <path d="M22 16.92v3a2 2 0 0 1-2.18 2A19.86 19.86 0 0 1 3.08 4.18 2 2 0 0 1 5.06 2h3a2 2 0 0 1 2 1.72l.43 2.08a2 2 0 0 1-.55 1.92L8.8 9.16a16 16 0 0 0 6.05 6.05l1.44-1.14a2 2 0 0 1 1.92-.55l2.08.43A2 2 0 0 1 22 16.92Z"/>
-                            </svg>
-                            <span>{{ $kontak['telepon_tampil'] }}</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="mailto:{{ $kontak['email'] }}"
-                           class="inline-flex items-start gap-2.5 text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">
-                            <svg class="mt-0.5 h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                <path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v11A2.5 2.5 0 0 1 17.5 20h-11A2.5 2.5 0 0 1 4 17.5v-11Z"/>
-                                <path d="m4.75 7 7.25 5.5 7.25-5.5"/>
-                            </svg>
-                            <span class="break-all">{{ $kontak['email'] }}</span>
-                        </a>
-                    </li>
-                    <li>
-                        <a href="{{ $kontak['instagram_url'] }}" target="_blank" rel="noopener noreferrer"
-                           class="inline-flex items-start gap-2.5 text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">
-                            <svg class="mt-0.5 h-[18px] w-[18px] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
-                                <rect x="3.5" y="3.5" width="17" height="17" rx="4"/>
-                                <circle cx="12" cy="12" r="4"/>
-                                <circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/>
-                            </svg>
-                            <span>{{ $kontak['instagram_label'] }}</span>
-                        </a>
-                    </li>
+            <div class="col-6 col-lg-3">
+                <h4 class="text-white fw-bold mb-3" style="font-size:1rem">Navigasi</h4>
+                <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size:.9rem">
+                    <li><a href="#cara-kerjanya" class="footer-link">Alur Pengaduan</a></li>
+                    <li><a href="#yang-bisa-dilaporkan" class="footer-link">Kategori Layanan</a></li>
+                    <li><a href="#hasil-pekerjaan" class="footer-link">Hasil Pekerjaan</a></li>
                 </ul>
             </div>
 
-            <div class="lg:col-span-2">
-                <h4 class="mb-4 text-base font-bold text-white">Layanan</h4>
-                <ul class="space-y-2.5 text-sm">
-                    <li><a href="{{ route('register') }}" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Buat Laporan</a></li>
-                    <li><a href="{{ route('login') }}" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Masuk</a></li>
-                    <li><a href="{{ url('/') }}#cara-kerjanya" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Prosedur Pelaporan</a></li>
-                    <li><a href="{{ url('/') }}#faq" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">FAQ</a></li>
-                </ul>
-            </div>
-
-            <div class="lg:col-span-3">
-                <h4 class="mb-4 text-base font-bold text-white">Tautan Terkait</h4>
-                <ul class="space-y-2.5 text-sm">
-                    <li><a href="https://surakarta.go.id" target="_blank" rel="noopener noreferrer" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Pemerintah Kota Surakarta</a></li>
-                    @if (!empty($kontak['website_url']))
-                        <li><a href="{{ $kontak['website_url'] }}" target="_blank" rel="noopener noreferrer" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Website Kelurahan</a></li>
-                    @endif
-                    <li><a href="{{ $kontak['instagram_url'] }}" target="_blank" rel="noopener noreferrer" class="inline-block text-slate-200 transition duration-200 hover:translate-x-0.5 hover:text-amber-400">Instagram</a></li>
+            <div class="col-6 col-lg-4">
+                <h4 class="text-white fw-bold mb-3" style="font-size:1rem">Akses Sistem</h4>
+                <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size:.9rem">
+                    @auth
+                        <li><a href="{{ route('dashboard') }}" class="footer-link">Dashboard</a></li>
+                    @else
+                        <li><a href="{{ route('login') }}" class="footer-link">Masuk</a></li>
+                        <li><a href="{{ route('register') }}" class="footer-link">Daftar</a></li>
+                    @endauth
                 </ul>
             </div>
         </div>
 
-        <div class="mt-10 border-t border-slate-700/80 pt-6 text-center text-xs tracking-wide text-slate-200 sm:text-sm">
-            © 2026 Platform SIGAP — Sistem Informasi Gerak Aduan Publik
+        <div class="border-top border-slate-800 mt-4 pt-4 text-center small text-slate-200" style="letter-spacing:.01em">
+            © {{ date('Y') }} SIGAP — Sistem Informasi Pengaduan Masyarakat
         </div>
     </div>
 </footer>
@@ -725,12 +640,8 @@
     document.addEventListener('DOMContentLoaded', function () {
         const header = document.querySelector('.site-header');
         const links = Array.from(document.querySelectorAll('[data-scroll-link]'));
-        const navItems = links
-            .map((link) => {
-                const href = link.getAttribute('href');
-                const target = href ? document.querySelector(href) : null;
-                return target ? { link, target } : null;
-            })
+        const sections = links
+            .map((link) => document.querySelector(link.getAttribute('href')))
             .filter(Boolean);
 
         const setActiveLink = (activeLink) => {
@@ -741,37 +652,56 @@
             });
         };
 
-        const syncScrollSpy = () => {
-            if (header) {
-                header.classList.toggle('navbar-solid', window.scrollY > 40);
-            }
-
-            if (!navItems.length) return;
-
-            // Bersihkan #hash di address bar saat posisi scroll kembali ke paling atas
-            if (window.scrollY < 100 && window.location.hash) {
-                history.replaceState(null, '', window.location.pathname + window.location.search);
-            }
-
-            if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
-                setActiveLink(navItems[navItems.length - 1].link);
-                return;
-            }
-
-            const triggerLine = 150;
-            let currentActive = navItems[0].link;
-
-            for (const item of navItems) {
-                if (item.target.id === 'top') continue;
-
-                const rect = item.target.getBoundingClientRect();
-                if (rect.top <= triggerLine) {
-                    currentActive = item.link;
-                }
-            }
-
-            setActiveLink(currentActive);
+        const applyHeaderState = () => {
+            const shouldSolid = window.scrollY > 40;
+            header.classList.toggle('navbar-solid', shouldSolid);
         };
+
+        applyHeaderState();
+        window.addEventListener('scroll', applyHeaderState, { passive: true });
+
+        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+        links.forEach((link) => {
+            link.addEventListener('click', function (event) {
+                const target = document.querySelector(this.getAttribute('href'));
+                if (!target) return;
+
+                event.preventDefault();
+                const behavior = prefersReducedMotion ? 'auto' : 'smooth';
+                target.scrollIntoView({ behavior, block: 'start' });
+                setActiveLink(this);
+
+                const navCollapse = document.getElementById('mainNav');
+                if (navCollapse && navCollapse.classList.contains('show')) {
+                    const collapse = bootstrap.Collapse.getOrCreateInstance(navCollapse);
+                    collapse.hide();
+                }
+            });
+        });
+
+        if (sections.length) {
+            const observer = new IntersectionObserver(
+                (entries) => {
+                    const visible = entries
+                        .filter((entry) => entry.isIntersecting)
+                        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+
+                    if (!visible) return;
+
+                    const activeId = `#${visible.target.id}`;
+                    const activeLink = links.find((link) => link.getAttribute('href') === activeId);
+                    if (activeLink) setActiveLink(activeLink);
+                },
+                {
+                    threshold: [0.2, 0.45, 0.7],
+                    rootMargin: '-12% 0px -30% 0px'
+                }
+            );
+
+            sections.forEach((section) => observer.observe(section));
+        }
+    });
 </script>
 @endif
 @stack('scripts')

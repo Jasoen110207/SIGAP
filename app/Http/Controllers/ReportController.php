@@ -14,6 +14,8 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
+use App\Services\SigapMlService;
+use Throwable;
 
 class ReportController extends Controller
 {
@@ -317,114 +319,284 @@ class ReportController extends Controller
      * Laporan yang disetujui (VALIDATED) masuk antrean petugas yang memiliki
      * category_id sama, menunggu diambil oleh salah satu petugas.
      */
-    public function verify(Request $request, Report $report): RedirectResponse
-    {
-        $data = $request->validate([
-            'action' => ['required', 'in:validate,reject'],
-            'rejection_note' => ['required_if:action,reject', 'nullable', 'string', 'max:1000'],
-        ], [
-            'rejection_note.required_if' => 'Alasan penolakan wajib diisi.',
-        ]);
+    
+/**
+ * Admin memvalidasi atau menolak laporan.
+ * Prediksi ETA dilakukan setelah laporan berhasil divalidasi.
+ */
 
-        if ($report->status !== Report::STATUS_PENDING) {
-            return back()->with('error', 'Hanya laporan berstatus PENDING yang dapat diverifikasi.');
-        }
+public function verify(Request $request, Report $report): RedirectResponse
+{
+    $data = $request->validate([
+        'action' => ['required', 'in:validate,reject'],
+        'rejection_note' => [
+            'required_if:action,reject',
+            'nullable',
+            'string',
+            'max:1000'
+        ],
+    ], [
+        'rejection_note.required_if' => 'Alasan penolakan wajib diisi.',
+    ]);
 
-        if ($data['action'] === 'validate') {
-            $hasPetugas = User::where('role', User::ROLE_PETUGAS)
-                ->where('category_id', $report->category_id)
-                ->where('is_active', true)
-                ->exists();
+    if ($report->status !== Report::STATUS_PENDING) {
+        return back()->with(
+            'error',
+            'Hanya laporan berstatus PENDING yang dapat diverifikasi.'
+        );
+    }
 
-            if (! $hasPetugas) {
-                return back()->with('error', 'Belum ada petugas untuk kategori "' . $report->category->name
-                    . '". Tambahkan petugas terlebih dahulu sebelum menyetujui laporan ini.');
-            }
+    $report->loadMissing(['category', 'user']);
 
-            $oldStatus = $report->status;
-            $report->update([
-                'status' => Report::STATUS_VALIDATED,
-                'rejection_note' => null,
-            ]);
+    // =====================================
+    // ADMIN MENYETUJUI LAPORAN
+    // =====================================
 
-            $userMessage = "*SIGAP*\n\nLaporan *{$report->title}* telah *diverifikasi* dan diteruskan ke petugas lapangan untuk penanganan lebih lanjut.\n\nStatus saat ini: *Menunggu Petugas*.\nSilakan tunggu informasi terbaru dari tim SIGAP.";
-            WhatsAppService::sendMessage($report->user?->phone, $userMessage);
+    if ($data['action'] === 'validate') {
 
-            $this->sendEmail(
-                $report->user,
-                "Laporan #{$report->id} telah diverifikasi",
-                'Laporan Anda sudah diverifikasi admin dan diteruskan ke petugas lapangan.',
-                [
-                    "Judul: {$report->title}",
-                    'Status saat ini: Menunggu Petugas.',
-                ]
+        // Periksa ketersediaan petugas.
+        $hasPetugas = User::where('role', User::ROLE_PETUGAS)
+            ->where('category_id', $report->category_id)
+            ->where('is_active', true)
+            ->exists();
+
+        if (! $hasPetugas) {
+            return back()->with(
+                'error',
+                'Belum ada petugas untuk kategori "'
+                . $report->category->name
+                . '". Tambahkan petugas terlebih dahulu.'
             );
-
-            $petugasList = User::where('role', User::ROLE_PETUGAS)
-                ->where('category_id', $report->category_id)
-                ->where('is_active', true)
-                ->get();
-
-            foreach ($petugasList as $petugas) {
-                $petugasMessage = "*Tugas Baru SIGAP*\n\nAda laporan baru dengan judul *{$report->title}* pada kategori *{$report->category->name}*.\n\nLokasi: *{$report->location}*\nStatus: *Menunggu diambil petugas*\n\nSilakan cek antrean tugas di dashboard SIGAP.";
-                WhatsAppService::sendMessage($petugas->phone, $petugasMessage);
-
-                $this->sendEmail(
-                    $petugas,
-                    "Tugas baru: {$report->title}",
-                    'Ada laporan baru di antrean kategori Anda yang menunggu diambil.',
-                    [
-                        "Judul: {$report->title}",
-                        "Kategori: {$report->category->name}",
-                        "Lokasi: {$report->location}",
-                    ]
-                );
-            }
-
-            app(AuditLogger::class)->log(
-                'report.validated',
-                'report',
-                $report->id,
-                'Laporan disetujui dan masuk antrean petugas.',
-                ['status' => $oldStatus],
-                ['status' => $report->status]
-            );
-
-            return back()->with('success', 'Laporan #' . $report->id . ' disetujui dan masuk antrean petugas '
-                . $report->category->name . '.');
         }
 
         $oldStatus = $report->status;
+
+        // 1. Ubah status laporan.
         $report->update([
-            'status' => Report::STATUS_REJECTED,
-            'rejection_note' => $data['rejection_note'],
+            'status' => Report::STATUS_VALIDATED,
+            'rejection_note' => null,
         ]);
 
-        $rejectMessage = "*SIGAP*\n\nLaporan *{$report->title}* saat ini *ditolak* oleh Admin.\n\nAlasan: *{$data['rejection_note']}*\n\nSilakan periksa detail laporan Anda dan ajukan kembali jika diperlukan.";
-        WhatsAppService::sendMessage($report->user?->phone, $rejectMessage);
+        // 2. Catat waktu verifikasi.
+        $verifiedAt = now();
 
-        $this->sendEmail(
-            $report->user,
-            "Laporan #{$report->id} ditolak",
-            'Mohon maaf, laporan Anda belum dapat kami proses.',
-            [
-                "Judul: {$report->title}",
-                "Alasan: {$data['rejection_note']}",
-                'Anda dapat membuat laporan baru yang lebih sesuai.',
-            ]
-        );
+        // =====================================
+        // 3. PREDIKSI MACHINE LEARNING
+        // =====================================
+
+        try {
+
+            Log::info('SIGAP ETA: Memulai prediksi.', [
+                'report_id' => $report->id,
+            ]);
+
+            $mlResult = app(SigapMlService::class)->predict([
+                'complaint_type' => $report->category->name,
+                'descriptor' => $report->title . ' - ' . $report->description,
+                'borough' => 'Unknown',
+                'created_at' => $report->created_at->toIso8601String(),
+                'verified_at' => $verifiedAt->toIso8601String(),
+            ]);
+
+            $prediction = $mlResult['prediction'] ?? null;
+
+            if (
+                ($mlResult['success'] ?? false) === true
+                && is_array($prediction)
+                && isset(
+                    $prediction['total_duration_hours'],
+                    $prediction['remaining_hours'],
+                    $prediction['estimated_completion_at']
+                )
+            ) {
+
+                // Simpan hasil prediksi ke database.
+                $report->update([
+                    'eta_total_hours' => $prediction['total_duration_hours'],
+                    'eta_remaining_hours' => $prediction['remaining_hours'],
+                    'eta_estimated_completion_at' =>
+                        \Illuminate\Support\Carbon::parse(
+                            $prediction['estimated_completion_at']
+                        ),
+                    'eta_model_version' => $mlResult['model_version'] ?? null,
+                    'eta_prediction_status' =>
+                        $mlResult['prediction_status'] ?? 'shadow_only',
+                    'eta_predicted_at' => now(),
+                ]);
+
+                $report->refresh();
+
+                Log::info('SIGAP ETA: Prediksi berhasil disimpan.', [
+                    'report_id' => $report->id,
+                    'eta_total_hours' => $report->eta_total_hours,
+                    'eta_remaining_hours' => $report->eta_remaining_hours,
+                    'eta_estimated_completion_at' =>
+                        $report->eta_estimated_completion_at,
+                    'eta_prediction_status' =>
+                        $report->eta_prediction_status,
+                    'eta_model_version' => $report->eta_model_version,
+                ]);
+
+            } else {
+
+                Log::warning('SIGAP ETA: Respons prediksi tidak lengkap.', [
+                    'report_id' => $report->id,
+                    'response' => $mlResult,
+                ]);
+
+            }
+
+        } catch (Throwable $e) {
+
+            Log::error('SIGAP ETA: Gagal menjalankan prediksi.', [
+                'report_id' => $report->id,
+                'error' => $e->getMessage(),
+            ]);
+
+        }
+
+        // =====================================
+        // 4. NOTIFIKASI WHATSAPP WARGA
+        // =====================================
+
+        // Citizen notification with ML ETA
+$userMessage = "*BangGapp-*\n\n"
+    . "Nomor Laporan: #{$report->id}\n"
+    . "Judul: {$report->title}\n\n"
+    . "Laporan Anda telah *DIVERIFIKASI* "
+    . "dan diteruskan ke petugas lapangan.\n\n"
+    . "Status: *Menunggu Petugas*\n\n";
+
+if ($report->eta_estimated_completion_at) {
+    $estimatedDate = $report->eta_estimated_completion_at
+        ->timezone('Asia/Jakarta')
+        ->format('d-m-Y H:i');
+
+    $userMessage .=
+        "*ESTIMASI PENYELESAIAN (BERDASARKAN MACHINE LEARNING)*\n"
+        . "Perkiraan selesai: {$estimatedDate} WIB\n\n"
+        . "_Estimasi ini menggunakan model yang masih di latih"
+        . "Waktu penyelesaian sebenarnya dapat berbeda._\n\n";
+} else {
+    $userMessage .=
+        "Estimasi waktu penyelesaian belum tersedia.\n\n";
+}
+
+$userMessage .=
+    "Silakan pantau informasi terbaru dari tim SIGAP.";
+
+WhatsAppService::sendMessage(
+    $report->user?->phone,
+    $userMessage
+);
+        // =====================================
+        // 5. NOTIFIKASI WHATSAPP PETUGAS
+        // DENGAN ESTIMASI MACHINE LEARNING
+        // =====================================
+
+        $petugasList = User::where('role', User::ROLE_PETUGAS)
+            ->where('category_id', $report->category_id)
+            ->where('is_active', true)
+            ->get();
+
+        foreach ($petugasList as $petugas) {
+
+            $petugasMessage = "*SIGAP - TUGAS BARU*\n\n"
+                . "Nomor Laporan: #{$report->id}\n"
+                . "Judul: {$report->title}\n"
+                . "Kategori: {$report->category->name}\n"
+                . "Lokasi: {$report->location}\n\n"
+                . "Status: *Menunggu Diambil Petugas*\n\n";
+
+            // Tambahkan estimasi ML jika tersedia.
+            if ($report->eta_estimated_completion_at) {
+
+                $estimatedDate = $report->eta_estimated_completion_at
+                    ->timezone('Asia/Jakarta')
+                    ->format('d-m-Y H:i');
+
+                $petugasMessage .=
+                    "*ESTIMASI PENYELESAIAN (SIMULASI ML)*\n"
+                    . "Perkiraan selesai: {$estimatedDate} WIB\n\n"
+                    . "_Estimasi ini belum divalidasi menggunakan "
+                    . "data historis SIGAP dan bukan jaminan "
+                    . "waktu penyelesaian._\n\n";
+
+            } else {
+
+                $petugasMessage .=
+                    "Estimasi Machine Learning belum tersedia.\n\n";
+
+            }
+
+            $petugasMessage .=
+                "Silakan periksa antrean tugas di dashboard SIGAP.";
+
+            WhatsAppService::sendMessage(
+                $petugas->phone,
+                $petugasMessage
+            );
+        }
+
+        // =====================================
+        // 6. AUDIT LOG
+        // =====================================
 
         app(AuditLogger::class)->log(
-            'report.rejected',
+            'report.validated',
             'report',
             $report->id,
-            'Laporan ditolak oleh admin.',
+            'Laporan disetujui dan masuk antrean petugas.',
             ['status' => $oldStatus],
-            ['status' => $report->status, 'rejection_note' => $data['rejection_note']]
+            ['status' => $report->status]
         );
 
-        return back()->with('success', 'Laporan #' . $report->id . ' ditolak (REJECTED).');
+        return back()->with(
+            'success',
+            'Laporan #' . $report->id
+            . ' disetujui dan masuk antrean petugas '
+            . $report->category->name . '.'
+        );
     }
+
+    // =====================================
+    // ADMIN MENOLAK LAPORAN
+    // =====================================
+
+    $oldStatus = $report->status;
+
+    $report->update([
+        'status' => Report::STATUS_REJECTED,
+        'rejection_note' => $data['rejection_note'],
+    ]);
+
+    $rejectMessage = "*SIGAP - INFORMASI LAPORAN*\n\n"
+        . "Laporan *{$report->title}* telah *DITOLAK* oleh Admin.\n\n"
+        . "Alasan: {$data['rejection_note']}\n\n"
+        . "Silakan periksa detail laporan Anda.";
+
+    WhatsAppService::sendMessage(
+        $report->user?->phone,
+        $rejectMessage
+    );
+
+    app(AuditLogger::class)->log(
+        'report.rejected',
+        'report',
+        $report->id,
+        'Laporan ditolak oleh admin.',
+        ['status' => $oldStatus],
+        [
+            'status' => $report->status,
+            'rejection_note' => $data['rejection_note'],
+        ]
+    );
+
+    return back()->with(
+        'success',
+        'Laporan #' . $report->id . ' ditolak (REJECTED).'
+    );
+}
 
     /**
      * Petugas mengambil (mengunci) laporan VALIDATED pada kategorinya.

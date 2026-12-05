@@ -30,12 +30,26 @@ class Report extends Model
         'rejection_note',
         'rating',
         'review',
+
+        // Machine Learning ETA
+        'eta_total_hours',
+        'eta_remaining_hours',
+        'eta_estimated_completion_at',
+        'eta_model_version',
+        'eta_prediction_status',
+        'eta_predicted_at',
     ];
 
     protected $casts = [
         'latitude' => 'float',
         'longitude' => 'float',
         'rating' => 'integer',
+
+        // Machine Learning ETA
+        'eta_total_hours' => 'decimal:2',
+        'eta_remaining_hours' => 'decimal:2',
+        'eta_estimated_completion_at' => 'datetime',
+        'eta_predicted_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -79,11 +93,15 @@ class Report extends Model
 
     public function getPhotoBeforeUrlAttribute(): ?string
     {
-        return $this->photo_before ? asset('storage/' . $this->photo_before) : null;
+        return $this->photo_before
+            ? asset('storage/' . $this->photo_before)
+            : null;
     }
 
     public function getPhotoAfterUrlAttribute(): ?string
     {
-        return $this->photo_after ? asset('storage/' . $this->photo_after) : null;
+        return $this->photo_after
+            ? asset('storage/' . $this->photo_after)
+            : null;
     }
 }
