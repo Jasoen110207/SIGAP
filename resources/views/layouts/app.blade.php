@@ -4,7 +4,7 @@
         'telepon_tampil'  => '+62 89678522459',
         'telepon_link'    => '+6289678522459',
         'email'           => 'sigapkel@gmail.com',
-        'instagram_label' => 'Sigap_kel',
+        'instagram_label' => 'Sigap.bymojosongo',
         'instagram_url'   => 'https://instagram.com/iamtias._',
         'website_url'     => null, // isi dengan alamat website kelurahan, kalau kosong linknya disembunyikan
     ];

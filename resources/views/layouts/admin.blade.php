@@ -4,47 +4,47 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'Admin') - SIGAP</title>
+    <title>@yield('title', 'Admin') — SIGAP</title>
+    <link rel="icon" type="image/png" href="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <style>
         :root {
-            --bg: #f3f6fb;
+            --bg: #f4f7fb;
             --panel: #ffffff;
             --panel-soft: #f8fafc;
             --line: #e2e8f0;
-            --ink: #1f2937;
+            --ink: #0f172a;
             --muted: #64748b;
-            --primary: #1f5fbf;
-            --primary-soft: rgba(31, 95, 191, .1);
-            --success: #198754;
-            --warning: #f59e0b;
-            --danger: #dc3545;
-            --shadow: 0 12px 30px rgba(15, 23, 42, .08);
-            --sidebar-bg: #0F294A;
+            --navy-950: #0F294A;
+            --navy-900: #1E3A5F;
+            --amber-400: #fbbf24;
+            --amber-500: #f59e0b;
+            --shadow: 0 12px 28px rgba(15, 23, 42, .06);
+            --sidebar-bg: linear-gradient(180deg, #0F294A 0%, #162C49 60%, #1E3A5F 100%);
             --sidebar-border: rgba(255,255,255,0.10);
             --sidebar-text: #e2e8f0;
             --sidebar-text-soft: #94a3b8;
             --sidebar-text-strong: #ffffff;
             --sidebar-accent: #fbbf24;
         }
-        * { box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; }
         body {
             margin: 0;
-            background: var(--bg);
+            background-color: var(--bg);
             color: var(--ink);
-            font-family: 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
         }
         .btn-primary {
             --bs-btn-bg: #0F294A;
             --bs-btn-border-color: #0F294A;
             --bs-btn-hover-bg: #1E3A5F;
             --bs-btn-hover-border-color: #1E3A5F;
-            --bs-btn-active-bg: #112744;
-            --bs-btn-active-border-color: #112744;
+            --bs-btn-active-bg: #162C49;
+            --bs-btn-active-border-color: #162C49;
             --bs-btn-disabled-bg: #0F294A;
             --bs-btn-disabled-border-color: #0F294A;
         }
@@ -54,10 +54,11 @@
             background: var(--bg);
         }
         .admin-sidebar {
-            width: 260px;
+            width: 264px;
+            flex-shrink: 0;
             background: var(--sidebar-bg);
             border-right: 1px solid var(--sidebar-border);
-            box-shadow: 0 1px 0 rgba(15, 23, 42, 0.02);
+            box-shadow: 4px 0 24px rgba(15, 41, 74, 0.08);
             display: flex;
             flex-direction: column;
             overflow: hidden;
@@ -65,9 +66,9 @@
         .brand {
             display: flex;
             align-items: center;
-            padding: 1.1rem 1.25rem 1rem;
-            border-bottom: 1px solid var(--sidebar-border);
-            background: rgba(15, 23, 42, 0.12);
+            padding: 1.15rem 1.25rem 1.05rem;
+            border-bottom: 1px solid rgba(251, 191, 36, 0.22);
+            background: rgba(15, 23, 42, 0.16);
         }
         .brand-logo {
             display: inline-flex;
@@ -80,14 +81,14 @@
             height: 40px;
             width: auto;
             object-fit: contain;
-            filter: drop-shadow(0 6px 20px rgba(15, 23, 42, 0.22));
+            filter: drop-shadow(0 6px 20px rgba(15, 23, 42, 0.25));
         }
         .nav-group { padding: 1rem .75rem; }
         .nav-label {
             color: var(--sidebar-text-soft);
-            font-size: .72rem;
-            font-weight: 700;
-            letter-spacing: .08em;
+            font-size: .7rem;
+            font-weight: 800;
+            letter-spacing: .12em;
             text-transform: uppercase;
             padding: .35rem .75rem;
             margin-bottom: .5rem;
@@ -109,26 +110,25 @@
             align-items: center;
             gap: .75rem;
             width: 100%;
-            padding: .75rem .8rem;
+            padding: .75rem .85rem;
             border-radius: 12px;
             color: var(--sidebar-text);
             text-decoration: none;
             font-weight: 600;
+            font-size: .92rem;
             transition: .2s ease;
             overflow: hidden;
         }
-        .admin-nav a:hover,
-        .admin-nav a.active {
-            background: rgba(255, 255, 255, 0.12);
+        .admin-nav a:hover {
+            background: rgba(255, 255, 255, 0.10);
             color: var(--sidebar-text-strong);
-            box-shadow: inset 0 0 0 1px rgba(255,255,255,0.02);
         }
         .admin-nav a.active {
-            background: rgba(255, 255, 255, 0.15);
-            color: var(--sidebar-text-strong);
+            background: rgba(251, 191, 36, 0.14);
+            color: var(--amber-400);
             font-weight: 700;
             border-left: 3px solid var(--sidebar-accent);
-            padding-left: .7rem;
+            padding-left: .72rem;
         }
         .admin-nav a .nav-text {
             white-space: nowrap;
@@ -139,7 +139,7 @@
             margin-top: auto;
             border-top: 1px solid var(--sidebar-border);
             padding: 1rem .85rem 1.2rem;
-            background: rgba(255,255,255,0.02);
+            background: rgba(15, 23, 42, 0.14);
         }
         .admin-user-box {
             background: rgba(255,255,255,0.06);
@@ -156,11 +156,12 @@
             height: 38px;
             flex-shrink: 0;
             border-radius: 50%;
-            background: linear-gradient(135deg, rgba(255,255,255,0.18), rgba(255,255,255,0.08));
-            color: var(--sidebar-text-strong);
+            background: rgba(251, 191, 36, 0.16);
+            border: 1px solid rgba(251, 191, 36, 0.35);
+            color: var(--amber-400);
             display: grid;
             place-items: center;
-            font-weight: 700;
+            font-weight: 800;
             overflow: hidden;
         }
         .admin-user-avatar img {
@@ -169,39 +170,71 @@
             object-fit: cover;
         }
         .admin-content {
+            position: relative;
             flex: 1;
             min-width: 0;
-            padding: 1.5rem 2rem 2rem;
+            padding: 1.5rem 2rem 2.25rem;
+            background-color: #f4f7fb;
+            background-image:
+                linear-gradient(180deg, rgba(244, 247, 251, 0.90) 0%, rgba(244, 247, 251, 0.95) 100%),
+                url("{{ asset('img/batik.jpeg') }}");
+            background-size: auto, 380px;
+            background-repeat: repeat, repeat;
         }
         .admin-topbar {
-            background: rgba(255,255,255,0.7);
-            border: 1px solid var(--line);
+            background: rgba(255, 255, 255, 0.92);
+            border: 1px solid rgba(30, 58, 95, 0.10);
+            border-left: 4px solid var(--amber-400);
             border-radius: 16px;
-            padding: .85rem 1rem;
-            margin-bottom: 1.25rem;
+            padding: .9rem 1.2rem;
+            margin-bottom: 1.35rem;
             display: flex;
             justify-content: space-between;
             align-items: center;
             backdrop-filter: blur(8px);
+            box-shadow: 0 6px 20px rgba(15, 23, 42, 0.04);
+        }
+        .topbar-kicker {
+            font-size: .68rem;
+            font-weight: 800;
+            letter-spacing: .12em;
+            text-transform: uppercase;
+            color: var(--navy-900);
+            margin-bottom: .15rem;
         }
         .topbar-title {
-            font-size: 1.05rem;
-            font-weight: 700;
+            font-size: 1.1rem;
+            font-weight: 800;
+            color: var(--ink);
             margin: 0;
         }
         .topbar-meta {
             color: var(--muted);
-            font-size: .9rem;
+            font-size: .84rem;
+        }
+        .role-pill-sigap {
+            display: inline-flex;
+            align-items: center;
+            padding: .35rem .8rem;
+            border-radius: 999px;
+            font-size: .72rem;
+            font-weight: 800;
+            letter-spacing: .08em;
+            text-transform: uppercase;
+            background: rgba(251, 191, 36, 0.16);
+            color: #0F294A;
+            border: 1px solid rgba(245, 158, 11, 0.4);
         }
         .card-soft {
-            border: 1px solid var(--line);
+            border: 1px solid rgba(30, 58, 95, 0.09);
             background: var(--panel);
             border-radius: 18px;
             box-shadow: var(--shadow);
         }
         .stat-card {
-            border: 0;
-            box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04);
+            border: 1px solid rgba(30, 58, 95, 0.08);
+            border-radius: 18px;
+            box-shadow: 0 8px 22px rgba(15, 23, 42, 0.045);
         }
         .verification-table {
             table-layout: fixed;
@@ -251,7 +284,7 @@
             .admin-sidebar {
                 width: 100%;
                 border-right: 0;
-                border-bottom: 1px solid var(--line);
+                border-bottom: 1px solid var(--sidebar-border);
             }
             .admin-content { padding: 1rem; }
             .admin-topbar { flex-direction: column; align-items: flex-start; gap: .5rem; }
@@ -282,31 +315,37 @@
                 <ul class="admin-nav">
                     <li>
                         <a href="{{ route('dashboard') }}" class="{{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                            <i class="fa-solid fa-chart-line" aria-hidden="true"></i>
                             <span class="nav-text">Dashboard</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('admin.reports.index') }}" class="{{ request()->routeIs('admin.reports.index') ? 'active' : '' }}">
+                            <i class="fa-solid fa-file-lines" aria-hidden="true"></i>
                             <span class="nav-text">Data Laporan</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('admin.petugas.index') }}" class="{{ request()->routeIs('admin.petugas.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-helmet-safety" aria-hidden="true"></i>
                             <span class="nav-text">Kelola Petugas</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('admin.audit-log.index') }}" class="{{ request()->routeIs('admin.audit-log.index') ? 'active' : '' }}">
+                            <i class="fa-solid fa-clock-rotate-left" aria-hidden="true"></i>
                             <span class="nav-text">Log Aktivitas</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('admin.profile') }}" class="{{ request()->routeIs('admin.profile*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
                             <span class="nav-text">Profil Saya</span>
                         </a>
                     </li>
                     <li>
                         <a href="{{ route('admin.backup.index') }}" class="{{ request()->routeIs('admin.backup.*') ? 'active' : '' }}">
+                            <i class="fa-solid fa-database" aria-hidden="true"></i>
                             <span class="nav-text">Backup Data</span>
                         </a>
                     </li>
@@ -339,23 +378,24 @@
         <div class="admin-content">
             <div class="admin-topbar">
                 <div>
+                    <div class="topbar-kicker">Panel Admin · SIGAP</div>
                     <p class="topbar-title">@yield('title', 'Dashboard')</p>
-                    <div class="topbar-meta">Sistem Informasi SIGAP</div>
+                    <div class="topbar-meta">Sistem Informasi Gerak Aduan Publik</div>
                 </div>
                 <div class="d-flex align-items-center gap-2">
-                    <span class="badge text-bg-primary-subtle text-primary">Admin</span>
+                    <span class="role-pill-sigap">Admin</span>
                 </div>
             </div>
 
             @if (session('success'))
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
                     {{ session('success') }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                 </div>
             @endif
 
             @if (session('error'))
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
                     {{ session('error') }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                 </div>
