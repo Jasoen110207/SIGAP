@@ -53,10 +53,6 @@ class LandingController extends Controller
 
         $categories = Category::orderBy('name')->get();
 
-<<<<<<< HEAD
-        return view('landing', compact('stats', 'completedReports', 'ratedReports', 'categories'));
-=======
-        return view('landing-redesign', compact('stats', 'completedReports', 'categories'));
->>>>>>> afb3bb8db64b9f8bc454d321928830283f3bfe30
+        return view('landing-redesign', compact('stats', 'completedReports', 'ratedReports', 'categories'));
     }
 }

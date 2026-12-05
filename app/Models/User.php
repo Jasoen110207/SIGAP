@@ -52,20 +52,16 @@ class User extends Authenticatable
     }
 
     /**
-     * Mengecek apakah password sudah melewati masa berlaku demo (5 detik).
+     * Mengecek apakah password sudah melewati masa berlaku demo (180 detik).
      * Digunakan untuk presentasi. Matikan lewat .env: PASSWORD_DEMO_MODE=false
      */
     public function passwordExpiredForDemo(): bool
     {
-<<<<<<< HEAD
         if (! config('sigap.password_demo_mode', true)) {
             return false;
         }
 
-        return $this->password_changed_at !== null && $this->password_changed_at->diffInSeconds(now()) > 5;
-=======
         return $this->password_changed_at !== null && $this->password_changed_at->diffInSeconds(now()) > 180;
->>>>>>> afb3bb8db64b9f8bc454d321928830283f3bfe30
     }
 
     /**
