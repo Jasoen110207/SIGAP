@@ -93,11 +93,11 @@
     <div class="col-lg-5">
         <div class="card stat-card h-100">
             <div class="card-header bg-white fw-bold">
-                <i class="fa-solid fa-file-export me-1 text-success"></i>Ekspor Laporan
+                <i class="fa-solid fa-file-export me-1 text-success"></i>Ekspor & Cetak Laporan
             </div>
             <div class="card-body">
-                <p class="small text-muted">
-                    Unduh rekap laporan untuk arsip atau laporan bulanan. Kosongkan tanggal untuk mengambil semua laporan.
+                <p class="small text-muted mb-2">
+                    Unduh rekap laporan bulanan atau cetak lembar detail untuk 1 laporan tertentu.
                 </p>
                 <form method="GET" action="{{ route('admin.reports.export') }}" class="row g-2">
                     <div class="col-6">
@@ -119,16 +119,39 @@
                             <option value="rejected">Ditolak</option>
                         </select>
                     </div>
-                    <div class="col-12 d-flex flex-wrap gap-2 mt-3">
+                    <div class="col-12 d-flex flex-wrap gap-2 mt-2">
                         <button type="submit" class="btn btn-success btn-sm">
                             <i class="fa-solid fa-file-excel me-1"></i>Unduh Excel (CSV)
                         </button>
                         <button type="submit" formaction="{{ route('admin.reports.print') }}" formtarget="_blank"
                                 class="btn btn-outline-secondary btn-sm">
-                            <i class="fa-solid fa-file-pdf me-1"></i>Cetak / PDF
+                            <i class="fa-solid fa-file-pdf me-1"></i>Cetak Rekap / PDF
                         </button>
                     </div>
                 </form>
+
+                <hr class="my-3">
+
+                <div class="row g-2 align-items-end">
+                    <div class="col-8">
+                        <label for="single-report-input" class="form-label small fw-semibold mb-1">Cetak 1 Laporan Spesifik</label>
+                        <input type="text" id="single-report-input" list="single-report-list"
+                               class="form-control form-control-sm"
+                               placeholder="Ketik tiket, judul, atau nama pelapor..."
+                               autocomplete="off">
+                        <datalist id="single-report-list">
+                            @foreach ($allReportsForPrint as $item)
+                                <option value="#{{ $item->id }} — {{ \Illuminate\Support\Str::limit($item->title, 35) }} | {{ $item->user?->name ?? 'Warga' }} ({{ $item->created_at->format('d/m/Y') }})"
+                                        data-url="{{ route('admin.reports.print-single', $item) }}"></option>
+                            @endforeach
+                        </datalist>
+                    </div>
+                    <div class="col-4">
+                        <button type="button" id="btn-print-single" class="btn btn-primary btn-sm w-100">
+                            <i class="fa-solid fa-print me-1"></i>Cetak 1
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
@@ -189,6 +212,10 @@
                             @endif
                         </td>
                         <td class="text-end text-nowrap">
+                            <a href="{{ route('admin.reports.print-single', $report) }}" target="_blank" rel="noopener"
+                               class="btn btn-sm btn-outline-primary" title="Cetak detail laporan ini">
+                                <i class="fa-solid fa-print"></i>
+                            </a>
                             @if (in_array($report->category_id, $coveredCategoryIds, true))
                                 <button type="button" class="btn btn-sm btn-success"
                                         data-bs-toggle="modal" data-bs-target="#acceptModal"
@@ -289,7 +316,7 @@
                             <strong class="small">{{ $item->title }}</strong>
                             <span class="small">@include('partials.stars', ['value' => $item->rating])</span>
                         </div>
-                        <div class="small text-muted">{{ $item->user->name }} &middot; {{ $item->category->name }}</div>
+                        <div class="small text-muted">{{ $item->user->name }} · {{ $item->category->name }}</div>
                         @if ($item->review)
                             <div class="small fst-italic mt-1">"{{ \Illuminate\Support\Str::limit($item->review, 120) }}"</div>
                         @endif
@@ -380,6 +407,26 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
+    // ===== Cetak 1 Laporan Spesifik (dengan pencarian) =====
+    document.getElementById('btn-print-single')?.addEventListener('click', function () {
+        const inputVal = document.getElementById('single-report-input')?.value.trim();
+        if (!inputVal) {
+            alert('Silakan cari dan pilih laporan yang ingin dicetak terlebih dahulu.');
+            return;
+        }
+
+        const options = Array.from(document.querySelectorAll('#single-report-list option'));
+        const matched = options.find(opt => opt.value === inputVal)
+            || options.find(opt => opt.value.toLowerCase().includes(inputVal.toLowerCase()));
+
+        if (!matched) {
+            alert('Laporan tidak ditemukan. Pilih dari daftar yang muncul saat mengetik.');
+            return;
+        }
+
+        window.open(matched.dataset.url, '_blank', 'noopener');
+    });
+
     // ===== Modal Terima / Tolak =====
     document.querySelectorAll('.js-action-modal').forEach(function (modal) {
         modal.addEventListener('show.bs.modal', function (event) {
@@ -412,7 +459,6 @@
                 'https://www.google.com/maps?q=' + current.lat + ',' + current.lng;
         });
 
-        // Peta baru dibuat setelah modal tampil penuh supaya ukurannya benar
         mapModal.addEventListener('shown.bs.modal', function () {
             if (!current) return;
 
@@ -420,7 +466,7 @@
                 map = L.map('admin-map');
                 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
                     maxZoom: 19,
-                    attribution: '&copy; OpenStreetMap'
+                    attribution: '© OpenStreetMap'
                 }).addTo(map);
             }
 

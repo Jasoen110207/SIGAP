@@ -64,6 +64,10 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             // Ekspor rekap laporan (CSV / halaman cetak)
             Route::get('/laporan/export', [ReportExportController::class, 'csv'])->name('reports.export');
             Route::get('/laporan/cetak', [ReportExportController::class, 'print'])->name('reports.print');
+            // Ekspor rekap laporan (CSV / halaman cetak)
+            Route::get('/laporan/export', [ReportExportController::class, 'csv'])->name('reports.export');
+            Route::get('/laporan/cetak', [ReportExportController::class, 'print'])->name('reports.print');
+            Route::get('/laporan/{report}/cetak', [ReportExportController::class, 'printSingle'])->name('reports.print-single');
 
             // Backup data
             Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');

@@ -42,6 +42,16 @@
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        if (window.location.hash) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+    </script>
     <style>
         :root {
             --ink: #1c2733;
@@ -738,13 +748,16 @@
 
             if (!navItems.length) return;
 
-            // Jika mentok paling bawah halaman, aktifkan menu terakhir (FAQ)
+            // Bersihkan #hash di address bar saat posisi scroll kembali ke paling atas
+            if (window.scrollY < 100 && window.location.hash) {
+                history.replaceState(null, '', window.location.pathname + window.location.search);
+            }
+
             if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
                 setActiveLink(navItems[navItems.length - 1].link);
                 return;
             }
 
-            // Garis baca mata: 150px di bawah puncak layar
             const triggerLine = 150;
             let currentActive = navItems[0].link;
 
@@ -759,31 +772,6 @@
 
             setActiveLink(currentActive);
         };
-
-        syncScrollSpy();
-        window.addEventListener('scroll', syncScrollSpy, { passive: true });
-        window.addEventListener('resize', syncScrollSpy, { passive: true });
-
-        const prefersReducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        links.forEach((link) => {
-            link.addEventListener('click', function (event) {
-                const target = document.querySelector(this.getAttribute('href'));
-                if (!target) return;
-
-                event.preventDefault();
-                const behavior = prefersReducedMotion ? 'auto' : 'smooth';
-                target.scrollIntoView({ behavior, block: 'start' });
-                setActiveLink(this);
-
-                const navCollapse = document.getElementById('mainNav');
-                if (navCollapse && navCollapse.classList.contains('show')) {
-                    const collapse = bootstrap.Collapse.getOrCreateInstance(navCollapse);
-                    collapse.hide();
-                }
-            });
-        });
-    });
 </script>
 @endif
 @stack('scripts')

@@ -74,6 +74,16 @@ class ReportExportController extends Controller
     }
 
     /**
+     * Halaman cetak detail khusus untuk 1 laporan terpilih.
+     */
+    public function printSingle(Report $report): View
+    {
+        $report->load(['user', 'category', 'petugas']);
+
+        return view('admin.report-print-single', compact('report'));
+    }
+
+    /**
      * @return array{0: \Illuminate\Database\Eloquent\Builder, 1: array}
      */
     private function filteredQuery(Request $request): array

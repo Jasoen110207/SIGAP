@@ -118,13 +118,18 @@ class ReportController extends Controller
 
         $chart = $this->buildChartData($counts, $categoryRecap);
 
+        $allReportsForPrint = Report::with(['category:id,name', 'user:id,name'])
+            ->latest('id')
+            ->get(['id', 'title', 'category_id', 'user_id', 'created_at']);
+
         return view('dashboard.admin', compact(
             'kpi',
             'pendingReports',
             'coveredCategoryIds',
             'categoryRecap',
             'latestReviews',
-            'chart'
+            'chart',
+            'allReportsForPrint'
         ));
     }
 
