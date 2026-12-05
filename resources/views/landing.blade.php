@@ -1264,6 +1264,15 @@
             gap: .5rem;
         }
     }
+    /* Mengatasi bentrok class .collapse Tailwind CSS dengan Accordion Bootstrap */
+    .faq-list .accordion-collapse.collapse.show {
+        visibility: visible !important;
+        display: block !important;
+    }
+
+    .faq-list .accordion-collapse.collapsing {
+        visibility: visible !important;
+    }
 </style>
 @endpush
 
