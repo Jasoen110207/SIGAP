@@ -18,8 +18,6 @@
                 <li>Kecepatan tindak lanjut menjaga pelayanan publik tetap akuntabel.</li>
             </ul>
         </div>
-
-        <a href="{{ url('/') }}" class="auth-back-link">← Kembali ke Halaman Utama</a>
     </aside>
 
     <section class="auth-split-panel auth-split-form">

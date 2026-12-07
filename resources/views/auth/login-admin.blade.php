@@ -18,8 +18,6 @@
                 <li>Menjaga transparansi layanan desa dan respons cepat terhadap kebutuhan warga.</li>
             </ul>
         </div>
-
-        <a href="{{ url('/') }}" class="auth-back-link">← Kembali ke Halaman Utama</a>
     </aside>
 
     <section class="auth-split-panel auth-split-form">
