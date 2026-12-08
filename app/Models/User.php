@@ -39,8 +39,9 @@ class User extends Authenticatable
     ];
 
     protected $casts = [
-        'is_active' => 'boolean',
-        'password_changed_at' => 'datetime',
+    'email_verified_at' => 'datetime',
+    'password' => 'hashed',
+    'is_active' => 'boolean',
     ];
 
     /**

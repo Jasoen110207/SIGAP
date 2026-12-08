@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BackupController;
 use App\Http\Controllers\LandingController;
@@ -7,10 +8,9 @@ use App\Http\Controllers\PetugasController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportExportController;
-use App\Http\Controllers\AuditLogController;
+use App\Http\Controllers\RoleLoginController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\RoleLoginController;
 
 // Publik
 Route::get('/', [LandingController::class, 'index'])->name('landing');
@@ -60,10 +60,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
 
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
+            Route::get('/laporan', [ReportController::class, 'adminReports'])->name('reports.index');
 
-            // Ekspor rekap laporan (CSV / halaman cetak)
-            Route::get('/laporan/export', [ReportExportController::class, 'csv'])->name('reports.export');
-            Route::get('/laporan/cetak', [ReportExportController::class, 'print'])->name('reports.print');
             // Ekspor rekap laporan (CSV / halaman cetak)
             Route::get('/laporan/export', [ReportExportController::class, 'csv'])->name('reports.export');
             Route::get('/laporan/cetak', [ReportExportController::class, 'print'])->name('reports.print');
@@ -82,6 +80,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             Route::put('/profil', [ProfileController::class, 'updateData'])->name('profile.update');
             Route::post('/profil/foto', [ProfileController::class, 'updatePhoto'])->name('profile.photo.update');
             Route::delete('/profil/foto', [ProfileController::class, 'destroyPhoto'])->name('profile.photo.destroy');
+
             // Kelola akun petugas
             Route::get('/petugas', [PetugasController::class, 'index'])->name('petugas.index');
             Route::get('/petugas/create', [PetugasController::class, 'create'])->name('petugas.create');

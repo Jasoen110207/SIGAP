@@ -1,3 +1,32 @@
+@php
+    // ====== DATA KONTAK FOOTER: ubah di sini saja ======
+    $kontak = [
+        'telepon_tampil'  => '+62 89678522459',
+        'telepon_link'    => '+6289678522459',
+        'email'           => 'sigapkel@gmail.com',
+        'instagram_label' => 'Sigap.bymojosongo',
+        'instagram_url'   => 'https://instagram.com/iamtias._',
+        'website_url'     => null, // isi dengan alamat website kelurahan, kalau kosong linknya disembunyikan
+    ];
+    $isPublicLayout = request()->routeIs([
+        'landing',
+        'login',
+        'login.attempt',
+        'register',
+        'register.store',
+        'password.request',
+        'password.email',
+        'password.reset',
+        'password.update',
+        'petugas.login',
+        'petugas.login.attempt',
+        'admin.login',
+        'admin.login.attempt',
+    ]);
+    $showDashboardHeader = request()->routeIs('dashboard') && auth()->check();
+    $isLandingPage = request()->routeIs('landing');
+@endphp
+
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -11,6 +40,15 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        if ('scrollRestoration' in history) {
+            history.scrollRestoration = 'manual';
+        }
+        if (window.location.hash) {
+            history.replaceState(null, '', window.location.pathname + window.location.search);
+        }
+    </script>
     <style>
         :root {
             --ink: #1c2733;
@@ -173,7 +211,7 @@
         }
 
         .site-header .nav-link.active {
-            color: #EAF2F8;
+            color: #F59E0B;
             font-weight: 700;
         }
 

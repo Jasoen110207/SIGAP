@@ -19,7 +19,7 @@
             </ul>
         </div>
 
-        <a href="{{ url('/') }}" class="auth-back-link">← Kembali ke Halaman Utama</a>
+        
     </aside>
 
     <section class="auth-split-panel auth-split-form">
@@ -32,21 +32,21 @@
         <form action="{{ route('register.store') }}" method="POST" enctype="multipart/form-data" class="auth-form">
             @csrf
 
-            <div class="text-center mb-4">
+            <div class="d-flex flex-column align-items-center text-center mb-4">
                 <div id="regAvatarInitial"
-                     class="rounded-circle bg-primary-subtle text-primary d-flex align-items-center justify-content-center mx-auto"
-                     style="width:96px;height:96px;font-size:2rem;">
+                     class="rounded-circle bg-primary-subtle text-primary align-items-center justify-content-center"
+                     style="width:96px;height:96px;font-size:2rem;display:flex;">
                     <i class="fa-solid fa-user"></i>
                 </div>
                 <img id="regAvatarPreview" src="" alt="Preview foto"
-                     class="rounded-circle mx-auto d-block d-none"
+                     class="rounded-circle border d-none"
                      style="width:96px;height:96px;object-fit:cover;">
 
                 <input type="file" id="regPhoto" name="photo" accept="image/png,image/jpeg,image/webp" class="d-none">
-                <label for="regPhoto" class="btn btn-outline-secondary btn-sm mt-3 mb-0">
+                <label for="regPhoto" id="regPhotoLabel" class="btn btn-outline-secondary btn-sm mt-3 mb-0" style="cursor:pointer;">
                     <i class="fa-solid fa-camera me-1"></i>Pilih Foto Profil
                 </label>
-                <div class="form-text mt-2">JPG, PNG, atau WEBP. Maks 2 MB.</div>
+                <div class="form-text mt-2">JPG, PNG, atau WEBP. Maks 2 MB (opsional).</div>
                 @error('photo')
                     <div class="text-danger small mt-1">{{ $message }}</div>
                 @enderror
@@ -205,6 +205,7 @@
 
         // Preview foto profil
         const regPhoto = document.getElementById('regPhoto');
+        const regPhotoLabel = document.getElementById('regPhotoLabel');
         const regPreview = document.getElementById('regAvatarPreview');
         const regInitial = document.getElementById('regAvatarInitial');
 
@@ -221,7 +222,10 @@
 
                 regPreview.src = URL.createObjectURL(file);
                 regPreview.classList.remove('d-none');
-                regInitial.classList.add('d-none');
+                if (regInitial) regInitial.style.display = 'none';
+                if (regPhotoLabel) {
+                    regPhotoLabel.innerHTML = '<i class="fa-solid fa-camera me-1"></i>Ganti Foto Profil';
+                }
             });
         }
 

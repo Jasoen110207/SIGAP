@@ -6,6 +6,14 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
     .chart-box { position: relative; height: 280px; }
+    #overview-map { height: 390px; border-radius: .65rem; z-index: 1; }
+    .map-legend-dot {
+        display: inline-block;
+        width: 11px;
+        height: 11px;
+        border-radius: 50%;
+        margin-right: 4px;
+    }
 </style>
 @endpush
 
@@ -15,46 +23,89 @@
 {{-- KPI --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100"><div class="card-body">
-            <div class="text-muted small">Total Laporan</div>
-            <div class="h3 fw-bold mb-0">{{ $kpi['total'] }}</div>
-        </div></div>
-    </div>
-    <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100 border-start border-4 border-warning"><div class="card-body">
-            <div class="text-muted small">Menunggu Verifikasi</div>
-            <div class="h3 fw-bold mb-0 text-warning">{{ $kpi['pending'] }}</div>
-        </div></div>
-    </div>
-    <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100 border-start border-4 border-primary"><div class="card-body">
-            <div class="text-muted small">Sedang Diproses</div>
-            <div class="h3 fw-bold mb-0 text-primary">{{ $kpi['processing'] }}</div>
-        </div></div>
-    </div>
-    <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100 border-start border-4 border-success"><div class="card-body">
-            <div class="text-muted small">Selesai</div>
-            <div class="h3 fw-bold mb-0 text-success">{{ $kpi['completed'] }}</div>
-        </div></div>
-    </div>
-    <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100 border-start border-4 border-danger"><div class="card-body">
-            <div class="text-muted small">Ditolak</div>
-            <div class="h3 fw-bold mb-0 text-danger">{{ $kpi['rejected'] }}</div>
-        </div></div>
-    </div>
-    <div class="col-6 col-lg-2">
-        <div class="card stat-card text-center h-100"><div class="card-body">
-            <div class="text-muted small">Rating Rata-rata</div>
-            <div class="h3 fw-bold mb-0 text-warning">
-                <i class="fa-solid fa-star"></i> {{ $kpi['avg_rating'] > 0 ? number_format($kpi['avg_rating'], 1) : '-' }}
+        <div class="card stat-card text-center h-100">
+            <div class="card-body">
+                <div class="text-muted small">Total Laporan</div>
+                <div class="h3 fw-bold mb-0">{{ $kpi['total'] }}</div>
             </div>
-        </div></div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card text-center h-100 border-start border-4 border-warning">
+            <div class="card-body">
+                <div class="text-muted small">Menunggu Verifikasi</div>
+                <div class="h3 fw-bold mb-0 text-warning">{{ $kpi['pending'] }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card text-center h-100 border-start border-4 border-primary">
+            <div class="card-body">
+                <div class="text-muted small">Sedang Diproses</div>
+                <div class="h3 fw-bold mb-0 text-primary">{{ $kpi['processing'] }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card text-center h-100 border-start border-4 border-success">
+            <div class="card-body">
+                <div class="text-muted small">Selesai</div>
+                <div class="h3 fw-bold mb-0 text-success">{{ $kpi['completed'] }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card text-center h-100 border-start border-4 border-danger">
+            <div class="card-body">
+                <div class="text-muted small">Ditolak</div>
+                <div class="h3 fw-bold mb-0 text-danger">{{ $kpi['rejected'] }}</div>
+            </div>
+        </div>
+    </div>
+    <div class="col-6 col-lg-2">
+        <div class="card stat-card text-center h-100">
+            <div class="card-body">
+                <div class="text-muted small">Rating Rata-rata</div>
+                <div class="h3 fw-bold mb-0 text-warning">
+                    <i class="fa-solid fa-star"></i> {{ $kpi['avg_rating'] > 0 ? number_format($kpi['avg_rating'], 1) : '-' }}
+                </div>
+            </div>
+        </div>
     </div>
 </div>
 
-{{-- Grafik --}}
+{{-- Peta Sebaran Aduan Wilayah --}}
+<div class="card stat-card mb-4">
+    <div class="card-header bg-white d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="fw-bold">
+            <i class="fa-solid fa-map-location-dot me-1 text-danger"></i>Peta Sebaran Aduan Wilayah
+            <span class="badge text-bg-light border text-dark ms-1" id="map-visible-count">{{ $mapReports->count() }} titik</span>
+        </div>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <select id="map-status-filter" class="form-select form-select-sm" style="width: auto;">
+                <option value="all">Semua Status</option>
+                <option value="pending">Menunggu Verifikasi</option>
+                <option value="processing">Sedang Diproses</option>
+                <option value="completed">Selesai</option>
+                <option value="rejected">Ditolak</option>
+            </select>
+        </div>
+    </div>
+    <div class="card-body">
+        <div id="overview-map"></div>
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mt-2 small text-muted">
+            <div class="d-flex flex-wrap gap-3">
+                <span><span class="map-legend-dot" style="background:#f59e0b;"></span>Menunggu Verifikasi</span>
+                <span><span class="map-legend-dot" style="background:#0d6efd;"></span>Sedang Diproses</span>
+                <span><span class="map-legend-dot" style="background:#198754;"></span>Selesai</span>
+                <span><span class="map-legend-dot" style="background:#dc3545;"></span>Ditolak</span>
+            </div>
+            <span>Klik pin pada peta untuk melihat detail & cetak laporan</span>
+        </div>
+    </div>
+</div>
+
+{{-- Grafik Baris 1 --}}
 <div class="row g-4 mb-4">
     <div class="col-lg-8">
         <div class="card stat-card h-100">
@@ -79,6 +130,7 @@
     </div>
 </div>
 
+{{-- Grafik Baris 2 & Ekspor --}}
 <div class="row g-4 mb-4">
     <div class="col-lg-7">
         <div class="card stat-card h-100">
@@ -137,11 +189,11 @@
                         <label for="single-report-input" class="form-label small fw-semibold mb-1">Cetak 1 Laporan Spesifik</label>
                         <input type="text" id="single-report-input" list="single-report-list"
                                class="form-control form-control-sm"
-                               placeholder="Ketik tiket, judul, atau nama pelapor..."
+                               placeholder="Ketik No. Aduan, judul, atau pelapor..."
                                autocomplete="off">
                         <datalist id="single-report-list">
                             @foreach ($allReportsForPrint as $item)
-                                <option value="#{{ $item->id }} — {{ \Illuminate\Support\Str::limit($item->title, 35) }} | {{ $item->user?->name ?? 'Warga' }} ({{ $item->created_at->format('d/m/Y') }})"
+                                <option value="{{ $item->report_code }} — {{ \Illuminate\Support\Str::limit($item->title, 32) }} | {{ $item->user?->name ?? 'Warga' }} ({{ $item->created_at->format('d/m/Y') }})"
                                         data-url="{{ route('admin.reports.print-single', $item) }}"></option>
                             @endforeach
                         </datalist>
@@ -185,7 +237,17 @@
                         <td>
                             <div class="report-summary">
                                 <div class="fw-semibold report-title">{{ $report->title }}</div>
-                                <span class="badge text-bg-secondary align-self-start">{{ $report->category->name }}</span>
+                                <div class="d-flex flex-wrap gap-1">
+                                    <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                                    <span class="badge text-bg-secondary">{{ $report->category->name }}</span> 
+                                    @php
+    $adminHoursAge = $report->created_at->diffInHours(now());
+    $adminSlaClass = $adminHoursAge >= 48 ? 'text-bg-danger' : ($adminHoursAge >= 24 ? 'text-bg-warning' : 'text-bg-light border text-secondary');
+@endphp
+<span class="badge {{ $adminSlaClass }}">
+    <i class="fa-regular fa-clock me-1"></i>{{ $report->created_at->locale('id')->diffForHumans() }}
+</span>
+                                </div>
                                 <p class="report-desc mb-0">{{ \Illuminate\Support\Str::limit($report->description, 110) }}</p>
                                 <div class="small text-muted">{{ $report->created_at->format('d M Y H:i') }}</div>
                             </div>
@@ -257,8 +319,8 @@
     @endif
 </div>
 
+{{-- Rekap & Ulasan --}}
 <div class="row g-4">
-    {{-- Rekap Kategori --}}
     <div class="col-lg-7">
         <div class="card stat-card h-100">
             <div class="card-header bg-white fw-bold">
@@ -303,7 +365,6 @@
         </div>
     </div>
 
-    {{-- Ulasan Terbaru --}}
     <div class="col-lg-5">
         <div class="card stat-card h-100">
             <div class="card-header bg-white fw-bold">
@@ -407,6 +468,95 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
+    // ===== Peta Sebaran Aduan Wilayah =====
+    (function () {
+        const allPoints = @json($mapReports);
+        const defaultCenter = [-7.5470, 110.8420];
+        const overviewMap = L.map('overview-map').setView(defaultCenter, 14);
+
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            maxZoom: 19,
+            attribution: '© OpenStreetMap'
+        }).addTo(overviewMap);
+
+        const markerLayer = L.layerGroup().addTo(overviewMap);
+        const countBadge = document.getElementById('map-visible-count');
+        const filterSelect = document.getElementById('map-status-filter');
+
+        function statusColor(status) {
+            if (status === 'completed') return '#198754';
+            if (status === 'validated' || status === 'in_progress') return '#0d6efd';
+            if (status === 'rejected') return '#dc3545';
+            return '#f59e0b';
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text ?? '';
+            return div.innerHTML;
+        }
+
+        function renderMarkers(filterValue) {
+            markerLayer.clearLayers();
+
+            const filtered = allPoints.filter(p => {
+                if (filterValue === 'all') return true;
+                if (filterValue === 'processing') return p.status === 'validated' || p.status === 'in_progress';
+                return p.status === filterValue;
+            });
+
+            if (countBadge) {
+                countBadge.textContent = filtered.length + ' titik';
+            }
+
+            const bounds = [];
+
+            filtered.forEach(p => {
+                const color = statusColor(p.status);
+                const marker = L.circleMarker([p.lat, p.lng], {
+                    radius: 9,
+                    fillColor: color,
+                    color: '#ffffff',
+                    weight: 2.5,
+                    opacity: 1,
+                    fillOpacity: 0.92
+                });
+
+                const popupHtml = `
+                    <div style="min-width:210px;font-family:inherit;">
+                        <div style="font-weight:700;color:#1E3A5F;font-size:12px;">${escapeHtml(p.code)} · ${escapeHtml(p.category)}</div>
+                        <div style="font-weight:700;margin:3px 0;font-size:13px;">${escapeHtml(p.title)}</div>
+                        <div style="font-size:11px;color:#475569;margin-bottom:4px;">${escapeHtml(p.location)}</div>
+                        <div style="font-size:11px;margin-bottom:6px;">
+                            Status: <strong>${escapeHtml(p.status_label)}</strong><br>
+                            Pelapor: ${escapeHtml(p.pelapor)} (${escapeHtml(p.date)})
+                        </div>
+                        <a href="${p.print_url}" target="_blank" rel="noopener"
+                           style="display:inline-block;padding:4px 10px;background:#1E3A5F;color:#fff;border-radius:4px;font-size:11px;text-decoration:none;font-weight:600;">
+                            Cetak Detail Laporan
+                        </a>
+                    </div>
+                `;
+
+                marker.bindPopup(popupHtml);
+                marker.addTo(markerLayer);
+                bounds.push([p.lat, p.lng]);
+            });
+
+            if (bounds.length > 0) {
+                overviewMap.fitBounds(bounds, { padding: [36, 36], maxZoom: 16 });
+            } else {
+                overviewMap.setView(defaultCenter, 14);
+            }
+        }
+
+        renderMarkers('all');
+
+        filterSelect?.addEventListener('change', function () {
+            renderMarkers(this.value);
+        });
+    })();
+
     // ===== Cetak 1 Laporan Spesifik (dengan pencarian) =====
     document.getElementById('btn-print-single')?.addEventListener('click', function () {
         const inputVal = document.getElementById('single-report-input')?.value.trim();
