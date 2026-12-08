@@ -20,6 +20,10 @@
 @section('content')
 <h4 class="fw-bold mb-3"><i class="fa-solid fa-chart-line me-2 text-primary"></i>Dashboard Admin Kelurahan</h4>
 
+<div id="dashboard-json-data" hidden
+     data-map-reports="{{ json_encode($mapReports, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}"
+     data-chart="{{ json_encode($chart, JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) }}"></div>
+
 {{-- KPI --}}
 <div class="row g-3 mb-4">
     <div class="col-6 col-lg-2">
@@ -470,7 +474,7 @@
 <script>
     // ===== Peta Sebaran Aduan Wilayah =====
     (function () {
-        const allPoints = @json($mapReports);
+        const allPoints = JSON.parse(document.getElementById('dashboard-json-data').dataset.mapReports);
         const defaultCenter = [-7.5470, 110.8420];
         const overviewMap = L.map('overview-map').setView(defaultCenter, 14);
 
@@ -634,7 +638,7 @@
 
     // ===== Grafik =====
     (function () {
-        const chart = @json($chart);
+        const chart = JSON.parse(document.getElementById('dashboard-json-data').dataset.chart);
 
         const colors = {
             completed: '#198754',

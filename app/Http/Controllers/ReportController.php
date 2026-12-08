@@ -120,6 +120,26 @@ class ReportController extends Controller
 
         $chart = $this->buildChartData($counts, $categoryRecap);
 
+        $mapReports = Report::with(['category:id,name', 'user:id,name'])
+            ->whereNotNull('latitude')
+            ->whereNotNull('longitude')
+            ->latest('id')
+            ->get()
+            ->map(fn (Report $report): array => [
+                'lat' => (float) $report->latitude,
+                'lng' => (float) $report->longitude,
+                'code' => $report->report_code,
+                'category' => $report->category?->name ?? 'Tanpa kategori',
+                'title' => $report->title,
+                'location' => $report->location,
+                'status' => $report->status,
+                'status_label' => $report->status_label,
+                'pelapor' => $report->user?->name ?? 'Warga',
+                'date' => $report->created_at->format('d/m/Y'),
+                'print_url' => route('admin.reports.print-single', $report),
+            ])
+            ->values();
+
         $allReportsForPrint = Report::with(['category:id,name', 'user:id,name'])
             ->latest('id')
             ->get(['id', 'title', 'category_id', 'user_id', 'created_at']);
@@ -131,6 +151,7 @@ class ReportController extends Controller
             'categoryRecap',
             'latestReviews',
             'chart',
+            'mapReports',
             'allReportsForPrint'
         ));
     }
