@@ -99,9 +99,7 @@ class RoleLoginController extends Controller
             $token = (string) ($validated['login_token'] ?? '');
             $stored = (string) $user->login_token;
 
-            $tokenValid = $token !== '' && $stored !== '' && (
-                hash_equals($stored, $token) || Hash::check($token, $stored)
-            );
+            $tokenValid = $this->loginTokenMatches($token, $stored);
 
             if (! $tokenValid) {
                 return $this->fail($throttleKey, $user, 'Token login petugas tidak sesuai.', $email, $role, $request);
@@ -148,6 +146,19 @@ class RoleLoginController extends Controller
             null,
             ['email' => $email, 'role_halaman' => $role, 'ip_address' => $request->ip()]
         );
+    }
+
+    private function loginTokenMatches(string $token, string $stored): bool
+    {
+        if ($token === '' || $stored === '') {
+            return false;
+        }
+
+        if (password_get_info($stored)['algo'] !== null) {
+            return Hash::check($token, $stored);
+        }
+
+        return hash_equals($stored, $token);
     }
 
     protected function normalizeRole(string $role, Request $request): string

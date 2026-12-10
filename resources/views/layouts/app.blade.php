@@ -194,6 +194,28 @@
             }
         }
 
+        @media (max-width: 575.98px) {
+            .site-header .container {
+                gap: .25rem;
+                padding-left: .65rem;
+                padding-right: .65rem;
+            }
+
+            .brand-logo-img {
+                height: 30px;
+                max-width: 105px;
+            }
+
+            .site-header .navbar-nav {
+                gap: 0;
+            }
+
+            .site-header .nav-link {
+                font-size: .72rem;
+                padding: .65rem .35rem;
+            }
+        }
+
         .site-header .nav-link {
             position: relative;
             color: #EAF2F8;
@@ -249,28 +271,31 @@
                 display: none;
             }
 
+            .site-header .navbar-toggler {
+                display: none !important;
+            }
+
             .site-header .navbar-collapse {
-                padding-top: .75rem;
-                display: block;
-                margin-left: 0;
-                width: 100%;
-                flex-grow: 0;
+                display: flex !important;
+                background: transparent;
+                border-top: 0;
+                margin: 0;
+                padding: 0;
             }
 
             .site-header .navbar-nav {
-                align-items: flex-start;
-                width: 100%;
-                margin: 0;
+                flex-direction: row;
             }
 
             .site-header .nav-link {
-                padding-left: .25rem;
-                padding-right: .25rem;
+                white-space: nowrap;
+                padding: .75rem .65rem;
+                font-size: .82rem;
             }
 
             .site-header .nav-link::after {
-                left: 0;
-                right: 0;
+                left: .65rem;
+                right: .65rem;
             }
         }
 
@@ -511,14 +536,19 @@
 
             .site-header,
             .site-header .navbar {
-                height: auto;
+                height: 72px;
             }
 
             .site-header .navbar-collapse {
-                background: #123B5D;
-                border-top: 1px solid rgba(234,242,248,.12);
-                margin: 0 -1rem;
-                padding: .5rem 1rem 1rem;
+                display: flex !important;
+                background: transparent;
+                border-top: 0;
+                margin: 0;
+                padding: 0;
+            }
+
+            .site-header .navbar-nav {
+                flex-direction: row;
             }
         }
     </style>
