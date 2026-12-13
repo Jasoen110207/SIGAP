@@ -304,10 +304,13 @@
             </div>
 
             <div class="admin-user">
+                @php
+                    $wargaPhotoUrl = auth()->user()?->photo ? url('/media/' . ltrim(auth()->user()->photo, '/')) : null;
+                @endphp
                 <div class="admin-user-box">
                     <div class="admin-user-avatar">
-                        @if (auth()->user()->photo_url)
-                            <img src="{{ auth()->user()->photo_url }}" alt="Foto profil">
+                        @if ($wargaPhotoUrl)
+                            <img src="{{ $wargaPhotoUrl }}" alt="Foto profil">
                         @else
                             {{ strtoupper(substr(auth()->user()->name ?? 'W', 0, 1)) }}
                         @endif

@@ -196,6 +196,7 @@
             display: flex;
             align-items: center;
             gap: .75rem;
+            color: var(--sidebar-text-strong);
         }
         .admin-user-avatar {
             width: 38px;
@@ -219,74 +220,10 @@
             min-width: 0;
             padding: 1.5rem 2rem 2rem;
         }
-        .admin-topbar {
-            background: rgba(255,255,255,0.7);
+        .stat-card {
             border: 1px solid var(--line);
             border-radius: 16px;
-            padding: .85rem 1rem;
-            margin-bottom: 1.25rem;
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            backdrop-filter: blur(8px);
-        }
-        .topbar-title {
-            font-size: 1.05rem;
-            font-weight: 700;
-            margin: 0;
-        }
-        .topbar-meta {
-            color: var(--muted);
-            font-size: .9rem;
-        }
-        .card-soft {
-            border: 1px solid var(--line);
-            background: var(--panel);
-            border-radius: 18px;
             box-shadow: var(--shadow);
-        }
-        .stat-card {
-            border: 0;
-            box-shadow: 0 3px 14px rgba(15, 23, 42, 0.04);
-        }
-        .tab-panel {
-            display: block;
-        }
-        .petugas-summary-row {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            flex-wrap: wrap;
-            gap: .75rem;
-            margin-bottom: 1rem;
-        }
-        .petugas-summary-chip {
-            display: inline-flex;
-            align-items: center;
-            gap: .45rem;
-            padding: .4rem .65rem;
-            border-radius: 999px;
-            background: rgba(31,95,191,.08);
-            color: var(--primary);
-            font-weight: 700;
-            font-size: .75rem;
-        }
-        .photo-cover {
-            width: 100%;
-            height: 180px;
-            object-fit: cover;
-        }
-        .photo-compare {
-            width: 100%;
-            height: 150px;
-            object-fit: cover;
-        }
-        .label-chip {
-            position: absolute;
-            top: .5rem;
-            left: .5rem;
-            font-size: .7rem;
-            font-weight: 600;
         }
         @media (max-width: 991.98px) {
             .admin-shell { flex-direction: column; }
@@ -296,7 +233,6 @@
                 border-bottom: 1px solid var(--sidebar-border);
             }
             .admin-content { padding: 1rem; }
-            .admin-topbar { flex-direction: column; align-items: flex-start; gap: .5rem; }
         }
     </style>
     @stack('styles')
@@ -312,69 +248,19 @@
 
             <div class="nav-group">
                 <div class="nav-label">Navigasi</div>
-                @php
-                    // Menu tab (tombol) hanya dipakai di dashboard petugas, yang mengirim data laporan.
-                    $onDashboard = isset($myReports, $queueReports, $completedReports);
-                @endphp
                 <ul class="admin-nav">
-                    @if ($onDashboard)
-                        <li>
-                            <button type="button" class="nav-button active" data-tab="tugas-saya" aria-selected="true">
-                                <span class="nav-label">
-                                    <i class="fa-solid fa-person-digging"></i>
-                                    <span class="nav-text">Tugas Saya</span>
-                                </span>
-                                <span class="badge text-bg-light text-dark rounded-pill">{{ $myReports->count() }}</span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="nav-button" data-tab="antrean-kategori" aria-selected="false">
-                                <span class="nav-label">
-                                    <i class="fa-solid fa-inbox"></i>
-                                    <span class="nav-text">Antrean Kategori</span>
-                                </span>
-                                <span class="badge bg-white/10 text-white rounded-pill">{{ $queueReports->count() }}</span>
-                            </button>
-                        </li>
-                        <li>
-                            <button type="button" class="nav-button" data-tab="riwayat-selesai" aria-selected="false">
-                                <span class="nav-label">
-                                    <i class="fa-solid fa-circle-check"></i>
-                                    <span class="nav-text">Riwayat Selesai</span>
-                                </span>
-                                <span class="badge bg-white/10 text-white rounded-pill">{{ $completedReports instanceof \Illuminate\Contracts\Pagination\LengthAwarePaginator ? $completedReports->total() : $completedReports->count() }}</span>
-                            </button>
-                        </li>
-                    @else
-                        <li>
-                            <a href="{{ route('dashboard', ['tab' => 'tugas-saya']) }}" class="nav-link-item">
-                                <span class="nav-label">
-                                    <i class="fa-solid fa-person-digging"></i>
-                                    <span class="nav-text">Tugas Saya</span>
-                                </span>
-                            </a>
-                        </li>
-                        <li>
-                            <a href="{{ route('dashboard', ['tab' => 'antrean-kategori']) }}" class="nav-link-item">
-                                <span class="nav-label">
-                                    <i class="fa-solid fa-inbox"></i>
-                                    <span class="nav-text">Antrean Kategori</span>
-                                </span>
-                            </a>
-                        </li>
-                        <li>
-                            <a href="{{ route('dashboard', ['tab' => 'riwayat-selesai']) }}" class="nav-link-item">
-                                <span class="nav-label">
-                                    <i class="fa-solid fa-circle-check"></i>
-                                    <span class="nav-text">Riwayat Selesai</span>
-                                </span>
-                            </a>
-                        </li>
-                    @endif
+                    <li>
+                        <a href="{{ route('dashboard') }}" class="nav-link-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                            <span class="nav-label">
+                                <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
+                                <span class="nav-text">Tugas Lapangan</span>
+                            </span>
+                        </a>
+                    </li>
                     <li>
                         <a href="{{ route('petugas.profile') }}" class="nav-link-item {{ request()->routeIs('petugas.profile*') ? 'active' : '' }}">
                             <span class="nav-label">
-                                <i class="fa-solid fa-user"></i>
+                                <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
                                 <span class="nav-text">Profil Saya</span>
                             </span>
                         </a>
@@ -383,10 +269,13 @@
             </div>
 
             <div class="admin-user">
+                @php
+                    $petugasPhotoUrl = auth()->user()?->photo ? url('/media/' . ltrim(auth()->user()->photo, '/')) : null;
+                @endphp
                 <div class="admin-user-box">
                     <div class="admin-user-avatar">
-                        @if (auth()->user()->photo_url)
-                            <img src="{{ auth()->user()->photo_url }}" alt="Foto profil">
+                        @if ($petugasPhotoUrl)
+                            <img src="{{ $petugasPhotoUrl }}" alt="Foto profil">
                         @else
                             {{ strtoupper(substr(auth()->user()->name ?? 'P', 0, 1)) }}
                         @endif
@@ -406,25 +295,15 @@
         </aside>
 
         <div class="admin-content">
-            <div class="admin-topbar">
-                <div>
-                    <p class="topbar-title">@yield('title', 'Dashboard')</p>
-                    <div class="topbar-meta">Sistem Informasi SIGAP</div>
-                </div>
-                <div class="d-flex align-items-center gap-2">
-                    <span class="badge text-bg-primary-subtle text-primary">Petugas</span>
-                </div>
-            </div>
-
             @if (session('success'))
-                <div class="alert alert-success alert-dismissible fade show" role="alert">
+                <div class="alert alert-success alert-dismissible fade show rounded-3" role="alert">
                     {{ session('success') }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                 </div>
             @endif
 
             @if (session('error'))
-                <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                <div class="alert alert-danger alert-dismissible fade show rounded-3" role="alert">
                     {{ session('error') }}
                     <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Tutup"></button>
                 </div>

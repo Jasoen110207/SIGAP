@@ -4,6 +4,7 @@ use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\AuditVerifyController;
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\BackupController;
+use App\Http\Controllers\DataCleanupController;
 use App\Http\Controllers\LandingController;
 use App\Http\Controllers\PetugasController;
 use App\Http\Controllers\ProfileController;
@@ -12,7 +13,7 @@ use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\RoleLoginController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\DataCleanupController;
+use Illuminate\Support\Facades\Storage;
 
 // Publik
 Route::get('/', [LandingController::class, 'index'])->name('landing');
@@ -71,7 +72,6 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             Route::get('/laporan/{report}/cetak', [ReportExportController::class, 'printSingle'])->name('reports.print-single');
             Route::get('/pembersihan', [DataCleanupController::class, 'index'])->name('cleanup.index');
             Route::post('/pembersihan', [DataCleanupController::class, 'run'])->name('cleanup.run');
-            
 
             // Backup data
             Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');
@@ -114,3 +114,9 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         });
     });
 });
+
+Route::get('/media/{path}', function (string $path) {
+    abort_unless(Storage::disk('public')->exists($path), 404);
+
+    return Storage::disk('public')->response($path);
+})->where('path', '.*');
