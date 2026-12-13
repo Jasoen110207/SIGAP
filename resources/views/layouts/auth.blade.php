@@ -241,6 +241,28 @@
             box-shadow: 0 0 0 0.2rem rgba(30, 58, 95, 0.10);
         }
 
+        /* Tombol "lihat password" menyatu dengan kolom input (sudut sama-sama melengkung) */
+        .auth-form .input-group > .form-control {
+            border-top-left-radius: 0.9rem;
+            border-bottom-left-radius: 0.9rem;
+        }
+
+        .auth-form .input-group > .btn {
+            border: 1px solid #dfe6ee;
+            border-top-right-radius: 0.9rem;
+            border-bottom-right-radius: 0.9rem;
+            background: #ffffff;
+            color: #475569;
+            padding: 0 1rem;
+        }
+
+        .auth-form .input-group > .btn:hover,
+        .auth-form .input-group > .btn:focus-visible {
+            background: #f1f5f9;
+            border-color: #dfe6ee;
+            color: #0F294A;
+        }
+
         .auth-form .form-check {
             margin: 1rem 0 1.25rem;
         }

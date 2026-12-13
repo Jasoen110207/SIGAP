@@ -344,7 +344,7 @@
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('admin.backup.index') }}" class="{{ request()->routeIs('admin.backup.*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.backup.index') }}" class="{{ request()->routeIs('admin.backup.*', 'admin.cleanup.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-database" aria-hidden="true"></i>
                             <span class="nav-text">Backup Data</span>
                         </a>

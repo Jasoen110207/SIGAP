@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\SafeEncrypted;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -14,9 +15,7 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     public const ROLE_USER = 'user';
-
     public const ROLE_ADMIN = 'admin';
-
     public const ROLE_PETUGAS = 'petugas';
 
     protected $fillable = [
@@ -39,9 +38,11 @@ class User extends Authenticatable
     ];
 
     protected $casts = [
-    'email_verified_at' => 'datetime',
-    'password' => 'hashed',
-    'is_active' => 'boolean',
+        'is_active' => 'boolean',
+        'password_changed_at' => 'datetime',
+        // Data pribadi disimpan terenkripsi di database, tampil normal di aplikasi.
+        'phone' => SafeEncrypted::class,
+        'address' => SafeEncrypted::class,
     ];
 
     /**

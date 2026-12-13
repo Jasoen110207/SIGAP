@@ -189,6 +189,9 @@ class BackupService
 
         $lines[] = '2. Salin isi folder files/ ke storage/app/public/.';
         $lines[] = '';
+        $lines[] = 'Kolom nomor HP dan alamat tersimpan terenkripsi. Simpan APP_KEY (di file .env) secara terpisah;';
+        $lines[] = 'tanpa APP_KEY yang sama, data tersebut tidak bisa dibaca setelah dipulihkan.';
+        $lines[] = '';
         $lines[] = 'PERHATIAN: file ini berisi data pribadi dan hash password. Simpan dengan aman.';
 
         $zip->addFromString('README.txt', implode("\n", $lines));
