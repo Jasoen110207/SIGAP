@@ -18,6 +18,10 @@
 @endpush
 
 @section('content')
+@php
+    $fallbackPhoto = 'data:image/svg+xml;utf8,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360"><rect width="600" height="360" fill="#e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="18">Foto tidak tersedia</text></svg>');
+@endphp
+
 <h4 class="fw-bold mb-3"><i class="fa-solid fa-chart-line me-2 text-primary"></i>Dashboard Admin Kelurahan</h4>
 
 <div id="dashboard-json-data" hidden
@@ -232,10 +236,16 @@
             </thead>
             <tbody>
                 @forelse ($pendingReports as $report)
+                    @php
+                        $beforeSrc = $report->photo_before_url ?: $fallbackPhoto;
+                    @endphp
                     <tr>
                         <td class="report-photo-cell">
-                            <a href="{{ $report->photo_before_url }}" target="_blank" rel="noopener" class="report-thumb-link">
-                                <img src="{{ $report->photo_before_url }}" class="report-thumb" alt="Foto laporan {{ $report->title }}">
+                            <a href="{{ $beforeSrc }}" target="_blank" rel="noopener" class="report-thumb-link">
+                                <img src="{{ $beforeSrc }}"
+                                     onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
+                                     class="report-thumb"
+                                     alt="Foto laporan {{ $report->title }}">
                             </a>
                         </td>
                         <td>
@@ -243,14 +253,14 @@
                                 <div class="fw-semibold report-title">{{ $report->title }}</div>
                                 <div class="d-flex flex-wrap gap-1">
                                     <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
-                                    <span class="badge text-bg-secondary">{{ $report->category->name }}</span> 
+                                    <span class="badge text-bg-secondary">{{ $report->category->name }}</span>
                                     @php
-    $adminHoursAge = $report->created_at->diffInHours(now());
-    $adminSlaClass = $adminHoursAge >= 48 ? 'text-bg-danger' : ($adminHoursAge >= 24 ? 'text-bg-warning' : 'text-bg-light border text-secondary');
-@endphp
-<span class="badge {{ $adminSlaClass }}">
-    <i class="fa-regular fa-clock me-1"></i>{{ $report->created_at->locale('id')->diffForHumans() }}
-</span>
+                                        $adminHoursAge = $report->created_at->diffInHours(now());
+                                        $adminSlaClass = $adminHoursAge >= 48 ? 'text-bg-danger' : ($adminHoursAge >= 24 ? 'text-bg-warning' : 'text-bg-light border text-secondary');
+                                    @endphp
+                                    <span class="badge {{ $adminSlaClass }}">
+                                        <i class="fa-regular fa-clock me-1"></i>{{ $report->created_at->locale('id')->diffForHumans() }}
+                                    </span>
                                 </div>
                                 <p class="report-desc mb-0">{{ \Illuminate\Support\Str::limit($report->description, 110) }}</p>
                                 <div class="small text-muted">{{ $report->created_at->format('d M Y H:i') }}</div>

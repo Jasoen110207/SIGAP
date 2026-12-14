@@ -2,6 +2,52 @@
 
 @section('title', 'Dashboard Petugas')
 
+@push('styles')
+<style>
+    .petugas-summary-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: .75rem;
+        margin-bottom: 1rem;
+    }
+    .petugas-summary-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: .4rem;
+        padding: .35rem .75rem;
+        border-radius: 999px;
+        font-size: .82rem;
+        font-weight: 700;
+        background: #e2e8f0;
+        color: #1f2937;
+        white-space: nowrap;
+    }
+    .photo-cover {
+        width: 100%;
+        height: 210px;
+        object-fit: cover;
+        display: block;
+        background: #e2e8f0;
+    }
+    .photo-compare {
+        width: 100%;
+        height: 190px;
+        object-fit: cover;
+        display: block;
+        background: #e2e8f0;
+    }
+    .label-chip {
+        position: absolute;
+        top: 8px;
+        left: 8px;
+        z-index: 2;
+        font-size: .7rem;
+        letter-spacing: .04em;
+    }
+</style>
+@endpush
+
 @section('content')
 @php
     $activeTab = request('tab', 'tugas-saya');
@@ -12,6 +58,7 @@
     if (! in_array($activeTab, $allowedTabs, true)) {
         $activeTab = 'tugas-saya';
     }
+    $fallbackPhoto = 'data:image/svg+xml;utf8,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360"><rect width="600" height="360" fill="#e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="18">Foto tidak tersedia</text></svg>');
 @endphp
 
 @if (! $category)
@@ -20,10 +67,20 @@
         Akun Anda belum memiliki kategori pekerjaan. Hubungi admin kelurahan untuk pengaturan akses.
     </div>
 @else
-    <div class="mb-3">
-        <h4 class="fw-bold mb-1"><i class="fa-solid fa-helmet-safety me-2 text-primary"></i>Dashboard Petugas Lapangan</h4>
-        <span class="badge text-bg-primary"><i class="fa-solid fa-tag me-1"></i>{{ $category->name }}</span>
-        <small class="text-muted ms-2">Selesai hari ini: <strong>{{ $completedToday }}</strong> laporan</small>
+    <div class="mb-4">
+        <h4 class="fw-bold mb-2"><i class="fa-solid fa-helmet-safety me-2 text-primary"></i>Dashboard Petugas Lapangan</h4>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="badge text-bg-primary"><i class="fa-solid fa-tag me-1"></i>{{ $category->name }}</span>
+            <span class="badge text-bg-light border text-dark">
+                <i class="fa-solid fa-inbox me-1 text-info"></i>Antrean: <strong>{{ $queueReports->count() }}</strong>
+            </span>
+            <span class="badge text-bg-light border text-dark">
+                <i class="fa-solid fa-person-digging me-1 text-primary"></i>Dikerjakan: <strong>{{ $myReports->count() }}</strong>
+            </span>
+            <span class="badge text-bg-light border text-dark">
+                <i class="fa-solid fa-circle-check me-1 text-success"></i>Selesai Hari Ini: <strong>{{ $completedToday }}</strong>
+            </span>
+        </div>
     </div>
 
     <div class="tab-content-container">
@@ -32,7 +89,10 @@
                 <h5 class="fw-bold mb-0">
                     <i class="fa-solid fa-person-digging text-primary me-1"></i>Tugas Saya
                 </h5>
-                <span class="petugas-summary-chip"><i class="fa-solid fa-list-check"></i>{{ $myReports->count() }}</span>
+                <span class="petugas-summary-chip">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>{{ $myReports->count() }} Tugas</span>
+                </span>
             </div>
 
             <div class="row g-4 mb-5">
@@ -40,10 +100,11 @@
                     @php
                         $hoursAge = $report->created_at->diffInHours(now());
                         $slaClass = $hoursAge >= 48 ? 'text-bg-danger' : ($hoursAge >= 24 ? 'text-bg-warning' : 'text-bg-light border text-secondary');
+                        $beforeSrc = $report->photo_before_url ?: $fallbackPhoto;
                     @endphp
                     <div class="col-md-6 col-lg-4">
                         <div class="card stat-card h-100 border-top border-4 border-primary">
-                            <img src="{{ $report->photo_before_url }}" class="photo-cover" alt="Foto laporan">
+                            <img src="{{ $beforeSrc }}" onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';" class="photo-cover" alt="Foto laporan">
                             <div class="card-body">
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
                                     <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
@@ -70,7 +131,7 @@
                                     <i class="fa-solid fa-flag-checkered me-1"></i>Selesaikan
                                 </button>
                                 <form action="{{ route('reports.release', $report) }}" method="POST"
-                                      onsubmit="return confirm('Kembalikan laporan ini ke antrean?');">
+                                      onsubmit="return confirm('Kembalikan laporan ini ke admin?');">
                                     @csrf
                                     @method('PATCH')
                                     <button type="submit" class="btn btn-outline-secondary" title="Lepas tugas">
@@ -93,7 +154,10 @@
                 <h5 class="fw-bold mb-0">
                     <i class="fa-solid fa-inbox text-info me-1"></i>Antrean Kategori
                 </h5>
-                <span class="petugas-summary-chip text-info bg-info-subtle"><i class="fa-solid fa-layer-group"></i>{{ $queueReports->count() }}</span>
+                <span class="petugas-summary-chip text-info bg-info-subtle">
+                    <i class="fa-solid fa-layer-group"></i>
+                    <span>{{ $queueReports->count() }} Antrean</span>
+                </span>
             </div>
 
             <div class="row g-4 mb-5">
@@ -101,10 +165,11 @@
                     @php
                         $hoursAge = $report->created_at->diffInHours(now());
                         $slaClass = $hoursAge >= 48 ? 'text-bg-danger' : ($hoursAge >= 24 ? 'text-bg-warning' : 'text-bg-light border text-secondary');
+                        $beforeSrc = $report->photo_before_url ?: $fallbackPhoto;
                     @endphp
                     <div class="col-md-6 col-lg-4">
                         <div class="card stat-card h-100 border-top border-4 border-info">
-                            <img src="{{ $report->photo_before_url }}" class="photo-cover" alt="Foto laporan">
+                            <img src="{{ $beforeSrc }}" onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';" class="photo-cover" alt="Foto laporan">
                             <div class="card-body">
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
                                     <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
@@ -141,21 +206,28 @@
                 <h5 class="fw-bold mb-0">
                     <i class="fa-solid fa-circle-check text-success me-1"></i>Riwayat Selesai
                 </h5>
-                <span class="petugas-summary-chip"><i class="fa-solid fa-list-check"></i>{{ $completedReports->total() }}</span>
+                <span class="petugas-summary-chip text-success bg-success-subtle">
+                    <i class="fa-solid fa-list-check"></i>
+                    <span>{{ $completedReports->total() }} Selesai</span>
+                </span>
             </div>
 
             <div class="row g-4">
                 @forelse ($completedReports as $report)
+                    @php
+                        $beforeSrc = $report->photo_before_url ?: $fallbackPhoto;
+                        $afterSrc = $report->photo_after_url ?: $fallbackPhoto;
+                    @endphp
                     <div class="col-12 col-md-6 col-lg-4">
                         <div class="card stat-card h-100 border-top border-4 border-success">
                             <div class="row g-0">
                                 <div class="col-6 position-relative">
                                     <span class="badge text-bg-danger label-chip">SEBELUM</span>
-                                    <img src="{{ $report->photo_before_url }}" class="photo-compare" alt="Foto sebelum">
+                                    <img src="{{ $beforeSrc }}" onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';" class="photo-compare" alt="Foto sebelum">
                                 </div>
                                 <div class="col-6 position-relative">
                                     <span class="badge text-bg-success label-chip">SESUDAH</span>
-                                    <img src="{{ $report->photo_after_url }}" class="photo-compare" alt="Foto sesudah">
+                                    <img src="{{ $afterSrc }}" onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';" class="photo-compare" alt="Foto sesudah">
                                 </div>
                             </div>
                             <div class="card-body">

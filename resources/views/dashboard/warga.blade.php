@@ -59,6 +59,8 @@
     ];
 
     $stepLabels = ['Dikirim', 'Divalidasi', 'Dikerjakan', 'Selesai'];
+
+    $fallbackPhoto = 'data:image/svg+xml;utf8,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360"><rect width="600" height="360" fill="#e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="18">Foto tidak tersedia</text></svg>');
 @endphp
 <div class="row g-4">
     <div class="col-lg-4">
@@ -164,12 +166,17 @@
                             $waPhone = $report->petugas?->phone
                                 ? preg_replace('/^0/', '62', preg_replace('/\D+/', '', $report->petugas->phone))
                                 : null;
+                            $beforeSrc = $report->photo_before_url ?: $fallbackPhoto;
                         @endphp
 
                         <div class="card border-0 shadow-sm rounded-3 p-3 bg-light-subtle">
                             <div class="d-flex gap-3 align-items-start justify-content-between">
                                 <div class="d-flex gap-3 align-items-center flex-grow-1 min-w-0">
-                                    <img src="{{ $report->photo_before_url }}" class="w-16 h-16 rounded-xl object-fit-cover shadow-sm flex-shrink-0" alt="Foto laporan" style="width: 4rem; height: 4rem; object-fit: cover;">
+                                    <img src="{{ $beforeSrc }}"
+                                         onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
+                                         class="w-16 h-16 rounded-xl object-fit-cover shadow-sm flex-shrink-0"
+                                         alt="Foto laporan"
+                                         style="width: 4rem; height: 4rem; object-fit: cover;">
 
                                     <div class="min-w-0 flex-grow-1">
                                         <div class="fw-bold text-dark text-truncate">{{ $report->title }}</div>
@@ -281,6 +288,8 @@
 @foreach ($reports as $report)
     @php
         $modalStatusMeta = $statusStyles[$report->status_badge] ?? $statusStyles['secondary'];
+        $modalBeforeSrc = $report->photo_before_url ?: $fallbackPhoto;
+        $modalAfterSrc = $report->photo_after_url ?: $fallbackPhoto;
     @endphp
     <div class="modal fade" id="detail-{{ $report->id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
@@ -334,12 +343,18 @@
                     <div class="row g-3 mb-3">
                         <div class="col-md-6">
                             <div class="fw-semibold small mb-1">Foto Bukti Awal</div>
-                            <img src="{{ $report->photo_before_url }}" class="photo-modal img-fluid rounded" alt="Foto sebelum">
+                            <img src="{{ $modalBeforeSrc }}"
+                                 onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
+                                 class="photo-modal img-fluid rounded"
+                                 alt="Foto sebelum">
                         </div>
                         @if ($report->photo_after)
                             <div class="col-md-6">
                                 <div class="fw-semibold small mb-1">Foto Bukti Selesai</div>
-                                <img src="{{ $report->photo_after_url }}" class="photo-modal img-fluid rounded" alt="Foto sesudah">
+                                <img src="{{ $modalAfterSrc }}"
+                                     onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
+                                     class="photo-modal img-fluid rounded"
+                                     alt="Foto sesudah">
                             </div>
                         @endif
                     </div>

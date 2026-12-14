@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Str;
 
 class Report extends Model
 {
@@ -115,8 +114,7 @@ class Report extends Model
     }
 
     /**
-     * Ubah path foto jadi URL yang bisa ditampilkan.
-     * URL penuh (http/https) atau path yang diawali "/" dibiarkan apa adanya.
+     * Ubah path foto menjadi URL `/media/...` yang terlayani oleh route `/media/{path}`.
      */
     private function resolvePhotoUrl(?string $rawPath): ?string
     {
@@ -124,10 +122,12 @@ class Report extends Model
             return null;
         }
 
-        if (Str::startsWith($rawPath, ['http://', 'https://', '/'])) {
+        if (preg_match('#^https?://#i', $rawPath)) {
             return $rawPath;
         }
 
-        return asset('storage/' . ltrim($rawPath, '/'));
+        $cleanPath = preg_replace('#^/?(storage|public)/#', '', ltrim($rawPath, '/'));
+
+        return url('/media/' . $cleanPath);
     }
 }

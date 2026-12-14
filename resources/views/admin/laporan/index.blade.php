@@ -88,6 +88,11 @@
                             <td>
                                 <div class="fw-semibold">{{ $report->title }}</div>
                                 <small class="text-muted">{{ $report->report_code ?? ('#' . $report->id) }}</small>
+                                @if ($report->status === 'pending' && $report->rejection_note)
+                                    <div class="small text-warning mt-1">
+                                        <i class="fa-solid fa-circle-info me-1"></i>{{ $report->rejection_note }}
+                                    </div>
+                                @endif
                             </td>
                             <td>{{ $report->category?->name ?? '-' }}</td>
                             <td>{{ $report->user?->name ?? '-' }}</td>
@@ -97,10 +102,18 @@
                                 <span class="badge bg-secondary">{{ $report->status_label ?? $report->status }}</span>
                             </td>
                             <td>{{ $report->created_at?->format('d/m/Y H:i') }}</td>
-                            <td class="text-end">
+                            <td class="text-end text-nowrap">
                                 <a href="{{ route('admin.reports.print-single', $report) }}" target="_blank" class="btn btn-sm btn-outline-primary">
                                     Cetak
                                 </a>
+                                <form action="{{ route('admin.reports.destroy', $report) }}" method="POST" class="d-inline"
+                                      onsubmit="return confirm('Hapus permanen laporan #{{ $report->id }}?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">
+                                        <i class="fa-solid fa-trash me-1"></i>Hapus
+                                    </button>
+                                </form>
                             </td>
                         </tr>
                     @empty

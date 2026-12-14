@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Throwable;
 
@@ -175,6 +176,44 @@ class ReportController extends Controller
         $categories = Category::orderBy('name')->get();
 
         return view('admin.laporan.index', compact('reports', 'categories'));
+    }
+
+    /**
+     * Admin menghapus laporan secara permanen beserta file foto terkait.
+     */
+    public function destroy(Report $report): RedirectResponse
+    {
+        $reportId = $report->id;
+        $oldData = [
+            'title' => $report->title,
+            'status' => $report->status,
+            'category_id' => $report->category_id,
+            'user_id' => $report->user_id,
+        ];
+
+        foreach ([$report->photo_before, $report->photo_after] as $photoPath) {
+            if (! $photoPath) {
+                continue;
+            }
+
+            $cleanPath = preg_replace('#^/?(storage|public)/#', '', ltrim($photoPath, '/'));
+            if (Storage::disk('public')->exists($cleanPath)) {
+                Storage::disk('public')->delete($cleanPath);
+            }
+        }
+
+        $report->delete();
+
+        app(AuditLogger::class)->log(
+            'report.deleted',
+            'report',
+            $reportId,
+            'Laporan dihapus oleh admin.',
+            $oldData,
+            null
+        );
+
+        return back()->with('success', 'Laporan #' . $reportId . ' berhasil dihapus.');
     }
 
     /**
@@ -658,21 +697,27 @@ class ReportController extends Controller
     }
 
     /**
-     * Petugas melepas laporan miliknya kembali ke antrean.
+     * Petugas melepas laporan miliknya kembali ke admin untuk ditinjau/ditindaklanjuti.
      */
     public function releaseWork(Request $request, Report $report): RedirectResponse
     {
         $petugas = $request->user();
         $this->authorizeCategory($petugas, $report);
 
+        $data = $request->validate([
+            'release_note' => ['nullable', 'string', 'max:1000'],
+        ]);
+
         $oldStatus = $report->status;
         $oldPetugas = $report->petugas_id;
+
         $released = Report::whereKey($report->id)
             ->where('status', Report::STATUS_IN_PROGRESS)
             ->where('petugas_id', $petugas->id)
             ->update([
-                'status' => Report::STATUS_VALIDATED,
+                'status' => Report::STATUS_PENDING,
                 'petugas_id' => null,
+                'rejection_note' => $data['release_note'] ?? 'Dikembalikan oleh petugas untuk ditinjau ulang admin.',
             ]);
 
         if ($released === 0) {
@@ -681,15 +726,19 @@ class ReportController extends Controller
 
         $report->refresh();
         app(AuditLogger::class)->log(
-            'report.released',
+            'report.released_to_admin',
             'report',
             $report->id,
-            'Laporan dikembalikan ke antrean oleh petugas.',
+            'Laporan dikembalikan oleh petugas ke admin untuk ditinjau.',
             ['status' => $oldStatus, 'petugas_id' => $oldPetugas],
-            ['status' => $report->status, 'petugas_id' => $report->petugas_id]
+            [
+                'status' => $report->status,
+                'petugas_id' => $report->petugas_id,
+                'rejection_note' => $report->rejection_note,
+            ]
         );
 
-        return back()->with('success', 'Laporan #' . $report->id . ' dikembalikan ke antrean.');
+        return back()->with('success', 'Laporan #' . $report->id . ' dikembalikan ke Admin untuk ditinjau.');
     }
 
     /**

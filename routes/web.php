@@ -65,6 +65,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
             Route::get('/audit-log/verify', AuditVerifyController::class)->name('audit-log.verify');
             Route::get('/laporan', [ReportController::class, 'adminReports'])->name('reports.index');
+            Route::delete('/laporan/{report}', [ReportController::class, 'destroy'])->name('reports.destroy');
 
             // Ekspor rekap laporan (CSV / halaman cetak)
             Route::get('/laporan/export', [ReportExportController::class, 'csv'])->name('reports.export');

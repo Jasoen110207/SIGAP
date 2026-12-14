@@ -250,15 +250,38 @@
                 <div class="nav-label">Navigasi</div>
                 <ul class="admin-nav">
                     <li>
-                        <a href="{{ route('dashboard') }}" class="nav-link-item {{ request()->routeIs('dashboard') ? 'active' : '' }}">
+                        <a href="{{ route('dashboard', ['tab' => 'tugas-saya']) }}"
+                           data-tab="tugas-saya"
+                           class="nav-link-item {{ request()->routeIs('dashboard') && request('tab', 'tugas-saya') === 'tugas-saya' ? 'active' : '' }}">
                             <span class="nav-label">
-                                <i class="fa-solid fa-briefcase" aria-hidden="true"></i>
-                                <span class="nav-text">Tugas Lapangan</span>
+                                <i class="fa-solid fa-person-digging" aria-hidden="true"></i>
+                                <span class="nav-text">Tugas Saya</span>
                             </span>
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('petugas.profile') }}" class="nav-link-item {{ request()->routeIs('petugas.profile*') ? 'active' : '' }}">
+                        <a href="{{ route('dashboard', ['tab' => 'antrean-kategori']) }}"
+                           data-tab="antrean-kategori"
+                           class="nav-link-item {{ request()->routeIs('dashboard') && request('tab') === 'antrean-kategori' ? 'active' : '' }}">
+                            <span class="nav-label">
+                                <i class="fa-solid fa-inbox" aria-hidden="true"></i>
+                                <span class="nav-text">Antrean Kategori</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('dashboard', ['tab' => 'riwayat-selesai']) }}"
+                           data-tab="riwayat-selesai"
+                           class="nav-link-item {{ request()->routeIs('dashboard') && request('tab') === 'riwayat-selesai' ? 'active' : '' }}">
+                            <span class="nav-label">
+                                <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
+                                <span class="nav-text">Riwayat Selesai</span>
+                            </span>
+                        </a>
+                    </li>
+                    <li>
+                        <a href="{{ route('petugas.profile') }}"
+                           class="nav-link-item {{ request()->routeIs('petugas.profile*') ? 'active' : '' }}">
                             <span class="nav-label">
                                 <i class="fa-solid fa-user-gear" aria-hidden="true"></i>
                                 <span class="nav-text">Profil Saya</span>
