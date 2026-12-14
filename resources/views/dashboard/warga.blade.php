@@ -462,18 +462,39 @@
         });
 
         document.getElementById('btn-geo').addEventListener('click', function () {
-            if (!navigator.geolocation) {
-                status.textContent = 'Browser tidak mendukung geolokasi.';
-                return;
-            }
+    const btn = this;
 
-            status.textContent = 'Mencari lokasi...';
-            navigator.geolocation.getCurrentPosition(function (pos) {
-                setPoint(pos.coords.latitude, pos.coords.longitude, true);
-            }, function () {
+    if (!navigator.geolocation) {
+        status.textContent = 'Browser tidak mendukung geolokasi.';
+        return;
+    }
+
+    btn.disabled = true;
+    status.textContent = 'Mencari lokasi...';
+
+    navigator.geolocation.getCurrentPosition(
+        function (pos) {
+            btn.disabled = false;
+            setPoint(pos.coords.latitude, pos.coords.longitude, true);
+        },
+        function (err) {
+            btn.disabled = false;
+
+            if (err.code === err.PERMISSION_DENIED) {
+                status.textContent = 'Izin lokasi ditolak. Aktifkan izin lokasi di browser atau klik peta manual.';
+            } else if (err.code === err.TIMEOUT) {
+                status.textContent = 'Waktu pencarian lokasi habis. Coba lagi atau klik peta manual.';
+            } else {
                 status.textContent = 'Gagal mengambil lokasi. Klik peta untuk menandai manual.';
-            });
-        });
+            }
+        },
+        {
+            enableHighAccuracy: true,
+            timeout: 8000,
+            maximumAge: 10000
+        }
+    );
+});
     })();
 </script>
 @endpush
