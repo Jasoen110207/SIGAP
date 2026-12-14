@@ -15,6 +15,7 @@ use Illuminate\View\View;
 class RoleLoginController extends Controller
 {
     private const MAX_ATTEMPTS = 5;
+
     private const DECAY_SECONDS = 60;
 
     /**
@@ -62,7 +63,7 @@ class RoleLoginController extends Controller
         ]);
 
         $email = Str::lower($validated['email']);
-        $throttleKey = $role . '|' . $email . '|' . $request->ip();
+        $throttleKey = $role.'|'.$email.'|'.$request->ip();
 
         // Batasi percobaan login berulang (mencegah tebak-tebak password).
         if (RateLimiter::tooManyAttempts($throttleKey, self::MAX_ATTEMPTS)) {
@@ -119,7 +120,7 @@ class RoleLoginController extends Controller
         }
 
         return redirect()->intended(route('dashboard'))
-            ->with('success', 'Selamat datang kembali, ' . $user->name . '!');
+            ->with('success', 'Selamat datang kembali, '.$user->name.'!');
     }
 
     /**
@@ -129,7 +130,7 @@ class RoleLoginController extends Controller
     {
         RateLimiter::hit($throttleKey, self::DECAY_SECONDS);
 
-        $this->audit('auth.login_failed', $user, 'Login gagal: ' . $reason, $email, $role, $request);
+        $this->audit('auth.login_failed', $user, 'Login gagal: '.$reason, $email, $role, $request);
 
         return back()
             ->withErrors(['email' => 'Email, password, atau akses tidak sesuai untuk halaman ini.'])
@@ -154,8 +155,10 @@ class RoleLoginController extends Controller
             return false;
         }
 
-        if (password_get_info($stored)['algo'] !== null) {
-            return Hash::check($token, $stored);
+        $passwordInfo = password_get_info($stored);
+
+        if (($passwordInfo['algo'] ?? null) !== null && ($passwordInfo['algoName'] ?? 'unknown') !== 'unknown') {
+            return password_verify($token, $stored);
         }
 
         return hash_equals($stored, $token);
