@@ -121,3 +121,6 @@ Route::get('/media/{path}', function (string $path) {
 
     return Storage::disk('public')->response($path);
 })->where('path', '.*');
+use App\Http\Controllers\StorageFileController;
+
+Route::get('/storage/{path}', StorageFileController::class)->where('path', '.*');
