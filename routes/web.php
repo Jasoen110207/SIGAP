@@ -13,7 +13,6 @@ use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\RoleLoginController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
-use Illuminate\Support\Facades\Storage;
 
 // Publik
 Route::get('/', [LandingController::class, 'index'])->name('landing');
@@ -117,10 +116,25 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
 });
 
 Route::get('/media/{path}', function (string $path) {
-    abort_unless(Storage::disk('public')->exists($path), 404);
+    abort_if(str_contains($path, '..'), 403);
 
-    return Storage::disk('public')->response($path);
+    $baseDir = config('filesystems.disks.public.root');
+    $fullPath = rtrim($baseDir, '/') . '/' . ltrim($path, '/');
+
+    abort_unless(is_file($fullPath), 404);
+
+    $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
+    $mime = match ($ext) {
+        'jpg', 'jpeg' => 'image/jpeg',
+        'png' => 'image/png',
+        'webp' => 'image/webp',
+        'gif' => 'image/gif',
+        'svg' => 'image/svg+xml',
+        default => 'application/octet-stream',
+    };
+
+    return response(file_get_contents($fullPath), 200, [
+        'Content-Type' => $mime,
+        'Cache-Control' => 'public, max-age=86400',
+    ]);
 })->where('path', '.*');
-use App\Http\Controllers\StorageFileController;
-
-Route::get('/storage/{path}', StorageFileController::class)->where('path', '.*');
