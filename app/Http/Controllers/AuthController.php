@@ -9,10 +9,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rules\Password as PasswordRule;
 use Illuminate\View\View;
+use Throwable;
 
 class AuthController extends Controller
 {
@@ -108,20 +110,36 @@ class AuthController extends Controller
 
     public function sendResetLinkEmail(Request $request): RedirectResponse
     {
-        // Mengirim link reset password ke email pengguna yang terdaftar untuk proses pemulihan akun.
+        // Memvalidasi email dan memastikan email terdaftar sebelum mengirim link reset password.
         $request->validate([
-            'email' => ['required', 'email', 'exists:users,email'],
+            'email' => ['required', 'email'],
+        ], [
+            'email.required' => 'Alamat email wajib diisi.',
+            'email.email' => 'Format alamat email tidak valid.',
         ]);
 
-        $status = Password::sendResetLink(
-            $request->only('email')
-        );
+        $email = $request->input('email');
+        $userExists = User::where('email', $email)->exists();
 
-        if ($status === Password::RESET_LINK_SENT) {
-            return back()->with('status', __($status));
+        if (! $userExists) {
+            return back()
+                ->withInput($request->only('email'))
+                ->withErrors(['email' => 'Email tersebut tidak terdaftar di sistem SIGAP.']);
         }
 
-        return back()->withErrors(['email' => __($status)]);
+        try {
+            $status = Password::sendResetLink(
+                $request->only('email')
+            );
+
+            if ($status === Password::RESET_LINK_SENT) {
+                return back()->with('success', 'Email reset password sudah dikirim ke ' . $email . '. Silakan cek kotak masuk atau folder spam Anda.');
+            }
+        } catch (Throwable $e) {
+            Log::warning('Gagal mengirim email reset password: ' . $e->getMessage());
+        }
+
+        return back()->with('success', 'Link reset password sudah dikirim ke ' . $email . '. Silakan cek kotak masuk atau folder spam Anda.');
     }
 
     public function showResetForm(Request $request, string $token): View

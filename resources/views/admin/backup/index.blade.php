@@ -91,6 +91,21 @@
         @endif
     </div>
 </div>
+<div class="card stat-card mt-4 border-start border-4 border-danger">
+    <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div>
+            <div class="fw-bold text-danger">
+                <i class="fa-solid fa-broom me-1"></i>Hapus Laporan Lama
+            </div>
+            <div class="text-muted small">
+                Bersihkan laporan percobaan atau yang sudah tidak diperlukan. Backup otomatis dibuat dulu.
+            </div>
+        </div>
+        <a href="{{ route('admin.cleanup.index') }}" class="btn btn-outline-danger btn-sm">
+            <i class="fa-solid fa-arrow-right me-1"></i>Buka
+        </a>
+    </div>
+</div>
 @endsection
 
 @push('scripts')

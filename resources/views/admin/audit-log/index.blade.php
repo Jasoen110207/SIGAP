@@ -3,9 +3,22 @@
 @section('title', 'Log Aktivitas')
 
 @section('content')
+@php
+    $actionOptions = [
+        'auth.login', 'auth.login_failed', 'auth.login_blocked', 'auth.logout', 'auth.register',
+        'auth.password_changed', 'auth.password_reset', 'profile.updated',
+        'report.created', 'report.validated', 'report.rejected', 'report.claimed',
+        'report.released', 'report.completed', 'report.rated',
+        'petugas.created', 'petugas.updated', 'petugas.activated', 'petugas.deactivated',
+        'backup.created', 'backup.auto_created', 'backup.downloaded', 'backup.deleted',
+    ];
+@endphp
 <div class="container-fluid py-4">
-    <div class="d-flex justify-content-between align-items-center mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
         <h1 class="h3 text-gray-800 fw-bold mb-0">Log Aktivitas</h1>
+        <a href="{{ route('admin.audit-log.verify') }}" class="btn btn-outline-primary btn-sm fw-semibold">
+            <i class="fa-solid fa-shield-halved me-1"></i>Verifikasi Integritas
+        </a>
     </div>
 
     {{-- Section Form Filter --}}
@@ -26,14 +39,11 @@
                     <label for="action" class="form-label text-muted small fw-semibold">Jenis aksi</label>
                     <select id="action" name="action" class="form-select text-truncate">
                         <option value="">Semua</option>
-                        <option value="auth.login" {{ request('action') == 'auth.login' ? 'selected' : '' }}>Login</option>
-                        <option value="auth.logout" {{ request('action') == 'auth.logout' ? 'selected' : '' }}>Logout</option>
-                        <option value="auth.register" {{ request('action') == 'auth.register' ? 'selected' : '' }}>Register</option>
-                        <option value="report.created" {{ request('action') == 'report.created' ? 'selected' : '' }}>Buat Laporan</option>
-                        <option value="report.validated" {{ request('action') == 'report.validated' ? 'selected' : '' }}>Verifikasi Laporan</option>
-                        <option value="report.claimed" {{ request('action') == 'report.claimed' ? 'selected' : '' }}>Proses Laporan</option>
-                        <option value="report.completed" {{ request('action') == 'report.completed' ? 'selected' : '' }}>Selesaikan Laporan</option>
-                        <option value="report.rated" {{ request('action') == 'report.rated' ? 'selected' : '' }}>Penilaian</option>
+                        @foreach ($actionOptions as $option)
+                            <option value="{{ $option }}" @selected(request('action') === $option)>
+                                {{ \App\Models\AuditLog::actionLabel($option) }}
+                            </option>
+                        @endforeach
                     </select>
                 </div>
 
@@ -91,14 +101,14 @@
                                     <small class="badge bg-secondary text-capitalize">{{ $log->user_role ?? 'System' }}</small>
                                 </td>
                                 <td>
-                                    <span class="badge bg-primary px-2 py-1">
-                                        {{ $log->action }}
+                                    <span class="badge bg-primary px-2 py-1" title="{{ $log->action }}">
+                                        {{ \App\Models\AuditLog::actionLabel($log->action) }}
                                     </span>
                                     <div class="small text-muted mt-1">{{ Str::limit($log->description, 40) }}</div>
                                 </td>
                                 <td>
                                     <span class="text-secondary fw-semibold">
-                                        {{ $log->object_type ? class_basename($log->object_type) . ' #' . $log->object_id : '—' }}
+                                        {{ $log->display_object }}
                                     </span>
                                 </td>
                                 <td>
@@ -116,7 +126,7 @@
                                 <td colspan="6" class="p-3 border-bottom">
                                     <div class="card card-body border-0 shadow-sm">
                                         <h6 class="fw-bold mb-2 text-primary">Rincian Perubahan Data</h6>
-                                        
+
                                         @php
                                             $oldValues = is_array($log->old_values) ? $log->old_values : json_decode($log->old_values ?? '[]', true);
                                             $newValues = is_array($log->new_values) ? $log->new_values : json_decode($log->new_values ?? '[]', true);
@@ -147,6 +157,15 @@
                                         @else
                                             <p class="text-muted mb-0 small">Tidak ada perubahan atribut data langsung.</p>
                                         @endif
+
+                                        <div class="small text-muted mt-3">
+                                            <i class="fa-solid fa-link me-1"></i>Hash rantai:
+                                            @if ($log->hash)
+                                                <code title="{{ $log->hash }}">{{ substr($log->hash, 0, 16) }}…</code>
+                                            @else
+                                                <span>— (catatan lama, sebelum fitur hash chain)</span>
+                                            @endif
+                                        </div>
                                     </div>
                                 </td>
                             </tr>

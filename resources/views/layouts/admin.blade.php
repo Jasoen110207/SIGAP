@@ -344,7 +344,7 @@
                         </a>
                     </li>
                     <li>
-                        <a href="{{ route('admin.backup.index') }}" class="{{ request()->routeIs('admin.backup.*') ? 'active' : '' }}">
+                        <a href="{{ route('admin.backup.index') }}" class="{{ request()->routeIs('admin.backup.*', 'admin.cleanup.*') ? 'active' : '' }}">
                             <i class="fa-solid fa-database" aria-hidden="true"></i>
                             <span class="nav-text">Backup Data</span>
                         </a>
@@ -353,10 +353,13 @@
             </div>
 
             <div class="admin-user">
+                @php
+                    $sidebarPhotoUrl = auth()->user()?->photo ? url('/media/' . ltrim(auth()->user()->photo, '/')) : null;
+                @endphp
                 <div class="admin-user-box">
                     <div class="admin-user-avatar">
-                        @if (auth()->user()->photo_url)
-                            <img src="{{ auth()->user()->photo_url }}" alt="Foto profil">
+                        @if ($sidebarPhotoUrl)
+                            <img src="{{ $sidebarPhotoUrl }}" alt="Foto profil">
                         @else
                             {{ strtoupper(substr(auth()->user()->name ?? 'A', 0, 1)) }}
                         @endif

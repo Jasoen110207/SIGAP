@@ -82,6 +82,7 @@
             --text-muted: #475569;
             --emerald-700: #16332e;
             --line-soft: rgba(15, 23, 42, 0.08);
+            --header-h: 72px;
         }
 
         html {
@@ -90,7 +91,9 @@
 
         body {
             background-color: var(--bg);
+            color: var(--ink);
             font-family: 'Plus Jakarta Sans', 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            overflow-x: hidden;
         }
 
         section[id], div[id] {
@@ -114,6 +117,7 @@
             top: 0;
             left: 0;
             width: 100%;
+            min-height: var(--header-h);
             z-index: 1030;
             background: #123B5D;
             box-shadow: 0 2px 10px rgba(18, 59, 93, 0.12);
@@ -122,20 +126,24 @@
         }
 
         .site-header.landing-navbar {
-            background: transparent;
+            background: rgba(18, 59, 93, 0.72);
+            backdrop-filter: blur(6px);
             box-shadow: none;
-            border-bottom: 0;
+            border-bottom: 1px solid rgba(234, 242, 248, 0.08);
         }
 
         .site-header.navbar-solid,
         .site-header.landing-navbar.navbar-solid {
             background: #123B5D;
+            backdrop-filter: none;
             box-shadow: 0 3px 12px rgba(18, 59, 93, 0.16);
             border-bottom: 1px solid rgba(234, 242, 248, 0.12);
         }
 
         .site-header .navbar {
-            min-height: 72px;
+            min-height: var(--header-h);
+            padding-top: .35rem;
+            padding-bottom: .35rem;
         }
 
         .site-header .container,
@@ -170,59 +178,26 @@
             justify-content: center;
             text-decoration: none;
             padding: .25rem 0;
+            flex-shrink: 0;
         }
 
         .brand-logo-img {
             display: block;
             height: 42px;
             width: auto;
-            max-width: 240px;
+            max-width: 220px;
             object-fit: contain;
             filter: drop-shadow(0 4px 16px rgba(0,0,0,.08));
-        }
-
-        @media (max-width: 991.98px) {
-            .site-header .container,
-            .site-header .container-fluid {
-                padding-left: 1rem;
-                padding-right: 1rem;
-            }
-
-            .brand-logo-img {
-                height: 34px;
-                max-width: 180px;
-            }
-        }
-
-        @media (max-width: 575.98px) {
-            .site-header .container {
-                gap: .25rem;
-                padding-left: .65rem;
-                padding-right: .65rem;
-            }
-
-            .brand-logo-img {
-                height: 30px;
-                max-width: 105px;
-            }
-
-            .site-header .navbar-nav {
-                gap: 0;
-            }
-
-            .site-header .nav-link {
-                font-size: .72rem;
-                padding: .65rem .35rem;
-            }
         }
 
         .site-header .nav-link {
             position: relative;
             color: #EAF2F8;
             font-weight: 600;
-            font-size: .92rem;
-            padding: .85rem 1rem;
+            font-size: .9rem;
+            padding: .75rem .85rem;
             transition: color .2s ease;
+            white-space: nowrap;
         }
 
         .site-header .nav-link:hover,
@@ -240,9 +215,9 @@
         .site-header .nav-link::after {
             content: "";
             position: absolute;
-            left: 1rem;
-            right: 1rem;
-            bottom: .4rem;
+            left: .85rem;
+            right: .85rem;
+            bottom: .35rem;
             height: 2px;
             background: #F59E0B;
             border-radius: 999px;
@@ -263,12 +238,15 @@
         }
 
         @media (max-width: 991.98px) {
-            .brand-name {
-                font-size: 1.1rem;
+            .site-header .container,
+            .site-header .container-fluid {
+                padding-left: 1rem;
+                padding-right: 1rem;
             }
 
-            .brand-sub {
-                display: none;
+            .brand-logo-img {
+                height: 36px;
+                max-width: 170px;
             }
 
             .site-header .navbar-toggler {
@@ -276,26 +254,44 @@
             }
 
             .site-header .navbar-collapse {
-                display: flex !important;
-                background: transparent;
-                border-top: 0;
-                margin: 0;
-                padding: 0;
+                display: none;
+                padding-top: .5rem;
+                padding-bottom: .85rem;
+                margin-left: 0;
+                width: 100%;
+                flex-grow: 0;
+                background: #123B5D;
+                border-top: 1px solid rgba(234, 242, 248, 0.14);
+                margin-top: .35rem;
+                border-radius: 0 0 14px 14px;
+            }
+
+            .site-header .navbar-collapse.show {
+                display: block;
             }
 
             .site-header .navbar-nav {
-                flex-direction: row;
+                align-items: stretch;
+                width: 100%;
+                margin: 0;
+                gap: .15rem !important;
             }
 
             .site-header .nav-link {
-                white-space: nowrap;
-                padding: .75rem .65rem;
-                font-size: .82rem;
+                padding: .65rem .5rem;
+                display: block;
             }
 
             .site-header .nav-link::after {
-                left: .65rem;
-                right: .65rem;
+                display: none;
+            }
+        }
+
+        /* Paksa menu navbar tampil di desktop (mengatasi konflik class .collapse Tailwind vs Bootstrap) */
+        @media (min-width: 992px) {
+            .site-header .navbar-collapse.collapse {
+                display: flex !important;
+                visibility: visible !important;
             }
         }
 
@@ -515,65 +511,35 @@
             }
         }
 
+        /* Beri ruang aman di bawah fixed navbar agar konten tidak terpotong */
         .lp-layout-main {
             width: 100%;
             max-width: none;
             margin: 0;
-            padding: 72px 0 0;
-            overflow: hidden;
+            padding-top: var(--header-h);
+            padding-bottom: 0;
+            overflow-x: clip;
         }
 
-        .site-header {
-            height: 72px;
-        }
-
-        .site-header .container {
-            min-height: 72px;
-        }
-
-        @media (max-width: 991.98px) {
-            .lp-layout-main { padding-top: 72px; }
-
-            .site-header,
-            .site-header .navbar {
-                height: 72px;
-            }
-
-            .site-header .navbar-collapse {
-                display: flex !important;
-                background: transparent;
-                border-top: 0;
-                margin: 0;
-                padding: 0;
-            }
-
-            .site-header .navbar-nav {
-                flex-direction: row;
-            }
+        main.container:not(.app-auth-main) {
+            padding-top: calc(var(--header-h) + 1.25rem) !important;
         }
     </style>
+    @if ($isPublicLayout)
+    <style>
+        body {
+            background-color: #f6f7f8;
+            background-image:
+                linear-gradient(rgba(255,255,255,.82), rgba(255,255,255,.82)),
+                url('/img/batik.jpeg');
+            background-size: auto, 380px;
+            background-repeat: no-repeat, repeat;
+        }
+    </style>
+    @endif
     @stack('styles')
 </head>
-<body>
-@php
-    $isPublicLayout = request()->routeIs([
-        'landing',
-        'login',
-        'login.attempt',
-        'register',
-        'register.store',
-        'password.request',
-        'password.email',
-        'password.reset',
-        'password.update',
-        'petugas.login',
-        'petugas.login.attempt',
-        'admin.login',
-        'admin.login.attempt',
-    ]);
-    $showDashboardHeader = request()->routeIs('dashboard') && auth()->check();
-    $isLandingPage = request()->routeIs('landing');
-@endphp
+<body id="top">
 
 @if ($showDashboardHeader)
 <header class="app-auth-header">
@@ -604,24 +570,53 @@
 @endif
 
 @if ($isPublicLayout)
-<nav class="navbar navbar-expand-lg site-header border-b border-white/10 sticky top-0 z-50" aria-label="Navigasi utama">
-    <div class="container d-flex align-items-center justify-content-between w-100 px-6 px-md-12">
-        <a class="brand-identity" href="#top" aria-label="Kembali ke bagian atas halaman">
-            <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="Logo SIGAP" class="brand-logo-img h-8 md:h-10" loading="eager">
+<nav class="navbar navbar-expand-lg site-header {{ $isLandingPage ? 'landing-navbar' : 'navbar-solid' }}" aria-label="Navigasi utama">
+    <div class="container flex items-center justify-between w-full px-4 md:px-12">
+        <a class="brand-identity" href="{{ $isLandingPage ? '#top' : url('/') }}" aria-label="Beranda SIGAP">
+            <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}"
+                 alt="Logo SIGAP"
+                 class="brand-logo-img h-8 md:h-10"
+                 loading="eager">
         </a>
 
-        <button class="navbar-toggler border-0" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
+        <button class="navbar-toggler border-0 shadow-none" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav"
                 aria-controls="mainNav" aria-expanded="false" aria-label="Buka menu navigasi">
             <span class="navbar-toggler-icon" style="filter: brightness(10);"></span>
         </button>
 
         <div class="collapse navbar-collapse justify-content-end" id="mainNav">
-            <ul class="navbar-nav gap-lg-2 ms-auto mb-0">
+            <ul class="navbar-nav gap-lg-1 ms-auto mb-0 items-lg-center">
                 <li class="nav-item">
-                    <a class="nav-link text-slate-200 hover:text-white" href="#top" data-scroll-link aria-current="false">Beranda</a>
+                    <a class="nav-link" href="{{ $isLandingPage ? '#top' : url('/') }}" @if($isLandingPage) data-scroll-link @endif>Beranda</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link text-slate-200 hover:text-white" href="#hasil-pekerjaan" data-scroll-link aria-current="false">Laporan Publik</a>
+                    <a class="nav-link" href="{{ $isLandingPage ? '#cara-kerjanya' : url('/#cara-kerjanya') }}" @if($isLandingPage) data-scroll-link @endif>Prosedur</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ $isLandingPage ? '#yang-bisa-dilaporkan' : url('/#yang-bisa-dilaporkan') }}" @if($isLandingPage) data-scroll-link @endif>Ruang Lingkup</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ $isLandingPage ? '#visi-misi' : url('/#visi-misi') }}" @if($isLandingPage) data-scroll-link @endif>Visi & Misi</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ $isLandingPage ? '#hasil-pekerjaan' : url('/#hasil-pekerjaan') }}" @if($isLandingPage) data-scroll-link @endif>Capaian Kinerja</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ $isLandingPage ? '#rating-warga' : url('/#rating-warga') }}" @if($isLandingPage) data-scroll-link @endif>Rating</a>
+                </li>
+                <li class="nav-item">
+                    <a class="nav-link" href="{{ $isLandingPage ? '#faq' : url('/#faq') }}" @if($isLandingPage) data-scroll-link @endif>FAQ</a>
+                </li>
+                <li class="nav-item ms-lg-2 mt-2 mt-lg-0">
+                    @auth
+                        <a href="{{ route('dashboard') }}" class="inline-flex items-center justify-center rounded-full bg-amber-500 px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400">
+                            Dashboard
+                        </a>
+                    @else
+                        <a href="{{ route('login') }}" class="inline-flex items-center justify-center rounded-full bg-amber-500 px-4 py-1.5 text-sm font-bold text-slate-900 transition hover:bg-amber-400">
+                            Masuk
+                        </a>
+                    @endauth
                 </li>
             </ul>
         </div>
@@ -629,7 +624,7 @@
 </nav>
 @endif
 
-<main class="{{ $isLandingPage ? 'lp-layout-main' : ($showDashboardHeader ? 'container app-auth-main py-4' : 'container py-4') }}" id="top">
+<main class="{{ $isLandingPage ? 'lp-layout-main' : ($showDashboardHeader ? 'container app-auth-main py-4' : 'container py-4') }}" id="pageMain">
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             {{ session('success') }}
@@ -676,9 +671,9 @@
             <div class="col-6 col-lg-3">
                 <h4 class="text-white fw-bold mb-3" style="font-size:1rem">Navigasi</h4>
                 <ul class="list-unstyled d-grid gap-2 mb-0" style="font-size:.9rem">
-                    <li><a href="#cara-kerjanya" class="footer-link">Alur Pengaduan</a></li>
-                    <li><a href="#yang-bisa-dilaporkan" class="footer-link">Kategori Layanan</a></li>
-                    <li><a href="#hasil-pekerjaan" class="footer-link">Hasil Pekerjaan</a></li>
+                    <li><a href="{{ $isLandingPage ? '#cara-kerjanya' : url('/#cara-kerjanya') }}" class="footer-link">Alur Pengaduan</a></li>
+                    <li><a href="{{ $isLandingPage ? '#yang-bisa-dilaporkan' : url('/#yang-bisa-dilaporkan') }}" class="footer-link">Kategori Layanan</a></li>
+                    <li><a href="{{ $isLandingPage ? '#hasil-pekerjaan' : url('/#hasil-pekerjaan') }}" class="footer-link">Hasil Pekerjaan</a></li>
                 </ul>
             </div>
 
@@ -707,10 +702,28 @@
 <script>
     document.addEventListener('DOMContentLoaded', function () {
         const header = document.querySelector('.site-header');
+        const collapseEl = document.getElementById('mainNav');
         const links = Array.from(document.querySelectorAll('[data-scroll-link]'));
-        const sections = links
-            .map((link) => document.querySelector(link.getAttribute('href')))
+        const allNavLinks = Array.from(document.querySelectorAll('#mainNav .nav-link, #mainNav a'));
+        const navItems = links
+            .map((link) => {
+                const href = link.getAttribute('href');
+                const target = href ? document.querySelector(href) : null;
+                return target ? { link, target } : null;
+            })
             .filter(Boolean);
+
+        // Tutup menu mobile otomatis setelah klik tautan
+        if (collapseEl && window.bootstrap && window.bootstrap.Collapse) {
+            const bsCollapse = window.bootstrap.Collapse.getOrCreateInstance(collapseEl, { toggle: false });
+            allNavLinks.forEach((el) => {
+                el.addEventListener('click', function () {
+                    if (window.innerWidth < 992 && collapseEl.classList.contains('show')) {
+                        bsCollapse.hide();
+                    }
+                });
+            });
+        }
 
         const setActiveLink = (activeLink) => {
             links.forEach((link) => {
@@ -721,6 +734,7 @@
         };
 
         const applyHeaderState = () => {
+            if (!header) return;
             const shouldSolid = window.scrollY > 40;
             header.classList.toggle('navbar-solid', shouldSolid);
         };
@@ -739,35 +753,39 @@
                 const behavior = prefersReducedMotion ? 'auto' : 'smooth';
                 target.scrollIntoView({ behavior, block: 'start' });
                 setActiveLink(this);
-
-                const navCollapse = document.getElementById('mainNav');
-                if (navCollapse && navCollapse.classList.contains('show')) {
-                    const collapse = bootstrap.Collapse.getOrCreateInstance(navCollapse);
-                    collapse.hide();
-                }
             });
         });
 
-        if (sections.length) {
-            const observer = new IntersectionObserver(
-                (entries) => {
-                    const visible = entries
-                        .filter((entry) => entry.isIntersecting)
-                        .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-
-                    if (!visible) return;
-
-                    const activeId = `#${visible.target.id}`;
-                    const activeLink = links.find((link) => link.getAttribute('href') === activeId);
-                    if (activeLink) setActiveLink(activeLink);
-                },
-                {
-                    threshold: [0.2, 0.45, 0.7],
-                    rootMargin: '-12% 0px -30% 0px'
+        // Sinkronisasi link aktif saat scroll berdasarkan navItems yang valid
+        if (navItems.length) {
+            const syncActiveSection = () => {
+                if (window.scrollY < 100 && window.location.hash) {
+                    history.replaceState(null, '', window.location.pathname + window.location.search);
                 }
-            );
 
-            sections.forEach((section) => observer.observe(section));
+                if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 24) {
+                    setActiveLink(navItems[navItems.length - 1].link);
+                    return;
+                }
+
+                const triggerLine = 150;
+                let currentActive = navItems[0].link;
+
+                for (const item of navItems) {
+                    if (item.target.id === 'top') continue;
+
+                    const rect = item.target.getBoundingClientRect();
+                    if (rect.top <= triggerLine) {
+                        currentActive = item.link;
+                    }
+                }
+
+                setActiveLink(currentActive);
+            };
+
+            window.addEventListener('scroll', syncActiveSection, { passive: true });
+            window.addEventListener('resize', syncActiveSection, { passive: true });
+            syncActiveSection();
         }
     });
 </script>

@@ -4,7 +4,7 @@
 --}}
 @php
     $profileUser = auth()->user();
-    $photoUrl = $profileUser->photo_url;
+    $photoUrl = $profileUser->photo ? url('/media/' . ltrim($profileUser->photo, '/')) : null;
     $hasEditErrors = $errors->hasAny(['name', 'phone', 'address']);
 @endphp
 

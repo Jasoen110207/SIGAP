@@ -3,12 +3,18 @@
 namespace App\Services;
 
 use App\Models\AuditLog;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class AuditLogger
 {
+    private static ?bool $chainReady = null;
+
+    // Nilai kolom ini tidak pernah disimpan apa adanya di log (data pribadi / rahasia).
+    private const MASKED_KEYS = ['phone', 'address', 'login_token'];
+
     public function log(string $action, ?string $subjectType = null, ?int $subjectId = null, string $description = '', ?array $old = null, ?array $new = null): void
     {
         try {
@@ -28,9 +34,14 @@ class AuditLogger
                 'new_values' => $this->sanitize($new),
                 'ip_address' => $request?->ip(),
                 'user_agent' => $request?->header('User-Agent'),
+                'created_at' => now(),
             ];
 
-            AuditLog::create($payload);
+            if ($this->chainReady()) {
+                $this->writeChained($payload);
+            } else {
+                AuditLog::create($payload);
+            }
         } catch (\Throwable $e) {
             Log::warning('Gagal mencatat audit log: ' . $e->getMessage(), [
                 'action' => $action,
@@ -39,6 +50,36 @@ class AuditLogger
             ]);
             report($e);
         }
+    }
+
+    /**
+     * Tulis catatan dengan hash yang menyambung ke catatan sebelumnya.
+     */
+    private function writeChained(array $payload): void
+    {
+        DB::transaction(function () use ($payload) {
+            $log = new AuditLog($payload);
+
+            $last = AuditLog::query()->orderByDesc('id')->first(['id', 'hash']);
+            $prev = ($last && $last->hash) ? $last->hash : AuditLog::GENESIS_HASH;
+
+            $log->prev_hash = $prev;
+            $log->hash = AuditLog::computeHash($log->getAttributes(), $prev);
+            $log->save();
+        });
+    }
+
+    /**
+     * Kalau migration hash chain belum dijalankan, tetap catat seperti biasa.
+     */
+    private function chainReady(): bool
+    {
+        if (self::$chainReady === null) {
+            self::$chainReady = Schema::hasColumn('audit_logs', 'hash')
+                && Schema::hasColumn('audit_logs', 'prev_hash');
+        }
+
+        return self::$chainReady;
     }
 
     private function defaultDescription(string $action): string
@@ -68,6 +109,11 @@ class AuditLogger
                 continue;
             }
 
+            if (in_array($normalizedKey, self::MASKED_KEYS, true)) {
+                $sanitized[$key] = ($value === null || $value === '') ? $value : '[disamarkan]';
+                continue;
+            }
+
             $sanitized[$key] = $this->normalizeValue($value);
         }
 
@@ -82,6 +128,11 @@ class AuditLogger
                 $normalizedKey = strtolower((string) $key);
 
                 if (in_array($normalizedKey, ['password', 'password_confirmation', '_token', 'remember_token'], true)) {
+                    continue;
+                }
+
+                if (in_array($normalizedKey, self::MASKED_KEYS, true)) {
+                    $result[$key] = ($item === null || $item === '') ? $item : '[disamarkan]';
                     continue;
                 }
 
