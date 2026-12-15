@@ -143,6 +143,16 @@ class User extends Authenticatable
      */
     public function getPhotoUrlAttribute(): ?string
     {
-        return $this->photo ? asset('storage/' . $this->photo) : null;
+    if (! $this->photo) {
+        return null;
     }
+
+    if (preg_match('#^https?://#i', $this->photo)) {
+        return $this->photo;
+    }
+
+    $cleanPath = preg_replace('#^/?(storage|public)/#', '', ltrim($this->photo, '/'));
+
+    return url('/media/' . $cleanPath);
+}
 }

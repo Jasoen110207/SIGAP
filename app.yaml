@@ -25,5 +25,15 @@ annotations:
   anybuild.run/provider: laravel
   anybuild.run/version: 0.34.0
   wasmer.io/version: 7.6.0
+  volumes:
+- name: storage
+  mount: /data
+enableDatabase: true
+enable_email: true
+volumes:
+- name: storage
+  mount: /data
+enableDatabase: true
+enable_email: true
 enableDatabase: true
 enable_email: true
