@@ -14,6 +14,63 @@
         border-radius: 50%;
         margin-right: 4px;
     }
+    .report-thumb {
+        width: 72px;
+        height: 72px;
+        object-fit: cover;
+        border-radius: .5rem;
+        display: block;
+    }
+    .report-summary {
+        display: flex;
+        flex-direction: column;
+        gap: .35rem;
+        min-width: 0;
+    }
+    .report-desc {
+        font-size: .85rem;
+        color: #475569;
+    }
+    @media (max-width: 767.98px) {
+        #overview-map { height: 270px; }
+        .chart-box { height: 230px; }
+        .verification-table thead { display: none; }
+        .verification-table,
+        .verification-table tbody,
+        .verification-table tr,
+        .verification-table td {
+            display: block;
+            width: 100%;
+        }
+        .verification-table tr {
+            padding: 1rem;
+            border-bottom: 1px solid #e2e8f0;
+            background: #ffffff;
+        }
+        .verification-table td {
+            padding: .35rem 0;
+            border: 0;
+            text-align: left !important;
+            white-space: normal !important;
+        }
+        .verification-table td.report-photo-cell .report-thumb {
+            width: 100%;
+            height: 180px;
+        }
+        .verification-table td:last-child {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .45rem;
+            padding-top: .65rem;
+        }
+        .verification-table td:last-child .btn,
+        .verification-table td:last-child > span {
+            flex: 1 1 auto;
+        }
+        .verification-table td:last-child > span .btn {
+            width: 100%;
+        }
+    }
 </style>
 @endpush
 
@@ -193,7 +250,7 @@
                 <hr class="my-3">
 
                 <div class="row g-2 align-items-end">
-                    <div class="col-8">
+                    <div class="col-12 col-sm-8">
                         <label for="single-report-input" class="form-label small fw-semibold mb-1">Cetak 1 Laporan Spesifik</label>
                         <input type="text" id="single-report-input" list="single-report-list"
                                class="form-control form-control-sm"
@@ -206,7 +263,7 @@
                             @endforeach
                         </datalist>
                     </div>
-                    <div class="col-4">
+                    <div class="col-12 col-sm-4">
                         <button type="button" id="btn-print-single" class="btn btn-primary btn-sm w-100">
                             <i class="fa-solid fa-print me-1"></i>Cetak 1
                         </button>
@@ -248,12 +305,12 @@
                         </td>
                         <td>
                             <div class="report-summary">
-                                <div class="fw-semibold report-title">{{ $report->title }}</div>
+                                <div class="fw-semibold report-title text-break">{{ $report->title }}</div>
                                 <div class="d-flex flex-wrap gap-1">
                                     <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
                                     <span class="badge text-bg-secondary">{{ $report->category->name }}</span>
                                     @if ($report->other_category_note)
-                                        <span class="badge text-bg-info-subtle text-dark">Usulan: {{ $report->other_category_note }}</span>
+                                        <span class="badge text-bg-info-subtle text-dark text-wrap text-start">Usulan: {{ $report->other_category_note }}</span>
                                     @endif
                                     @php
                                         $adminHoursAge = $report->created_at->diffInHours(now());
@@ -263,18 +320,18 @@
                                         <i class="fa-regular fa-clock me-1"></i>{{ $report->created_at->locale('id')->diffForHumans() }}
                                     </span>
                                 </div>
-                                <p class="report-desc mb-0">{{ \Illuminate\Support\Str::limit($report->description, 110) }}</p>
+                                <p class="report-desc mb-0 text-break">{{ \Illuminate\Support\Str::limit($report->description, 110) }}</p>
                                 <div class="small text-muted">{{ $report->created_at->format('d M Y H:i') }}</div>
                             </div>
                         </td>
                         <td>
-                            <div class="fw-medium">{{ $report->user->name }}</div>
+                            <div class="fw-medium text-break">{{ $report->user->name }}</div>
                             @if ($report->user->phone)
                                 <div class="small text-muted">{{ $report->user->phone }}</div>
                             @endif
                         </td>
                         <td>
-                            <div class="small fw-medium text-wrap">{{ $report->location }}</div>
+                            <div class="small fw-medium text-break">{{ $report->location }}</div>
                             @if ($report->latitude && $report->longitude)
                                 <div class="mt-1">
                                     <button type="button" class="btn btn-link btn-sm p-0 small"
@@ -291,7 +348,7 @@
                         <td class="text-end text-nowrap">
                             <a href="{{ route('admin.reports.print-single', $report) }}" target="_blank" rel="noopener"
                                class="btn btn-sm btn-outline-primary" title="Cetak detail laporan ini">
-                                <i class="fa-solid fa-print"></i>
+                                <i class="fa-solid fa-print"></i><span class="d-md-none ms-1">Cetak</span>
                             </a>
                             @if (in_array($report->category_id, $coveredCategoryIds, true))
                                 <button type="button" class="btn btn-sm btn-success"
@@ -308,7 +365,7 @@
                                     </button>
                                 </span>
                             @endif
-                            <button type="button" class="btn btn-sm btn-danger mt-2 mt-md-0"
+                            <button type="button" class="btn btn-sm btn-danger"
                                     data-bs-toggle="modal" data-bs-target="#rejectModal"
                                     data-url="{{ route('reports.verify', $report) }}"
                                     data-title="{{ $report->title }}">
@@ -342,7 +399,7 @@
                 <i class="fa-solid fa-table me-1 text-primary"></i>Rekapitulasi Kinerja per Kategori
             </div>
             <div class="table-responsive">
-                <table class="table align-middle mb-0">
+                <table class="table align-middle mb-0" style="min-width: 520px;">
                     <thead class="table-light">
                         <tr>
                             <th>Kategori</th>
@@ -388,13 +445,13 @@
             <ul class="list-group list-group-flush">
                 @forelse ($latestReviews as $item)
                     <li class="list-group-item">
-                        <div class="d-flex justify-content-between">
-                            <strong class="small">{{ $item->title }}</strong>
-                            <span class="small">@include('partials.stars', ['value' => $item->rating])</span>
+                        <div class="d-flex justify-content-between gap-2">
+                            <strong class="small text-break">{{ $item->title }}</strong>
+                            <span class="small flex-shrink-0">@include('partials.stars', ['value' => $item->rating])</span>
                         </div>
-                        <div class="small text-muted">{{ $item->user->name }} · {{ $item->category->name }}</div>
+                        <div class="small text-muted text-break">{{ $item->user->name }} · {{ $item->category->name }}</div>
                         @if ($item->review)
-                            <div class="small fst-italic mt-1">"{{ \Illuminate\Support\Str::limit($item->review, 120) }}"</div>
+                            <div class="small fst-italic mt-1 text-break">"{{ \Illuminate\Support\Str::limit($item->review, 120) }}"</div>
                         @endif
                     </li>
                 @empty
@@ -411,7 +468,7 @@
         <i class="fa-solid fa-wand-magic-sparkles me-1 text-primary"></i>Usulan Kategori Otomatis (dari "Lainnya")
     </div>
     <div class="table-responsive">
-        <table class="table align-middle mb-0">
+        <table class="table align-middle mb-0" style="min-width: 560px;">
             <thead class="table-light">
                 <tr>
                     <th>Nama Usulan</th>

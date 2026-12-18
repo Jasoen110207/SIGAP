@@ -6,6 +6,7 @@
 <style>
     .petugas-summary-row {
         display: flex;
+        flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
         gap: .75rem;
@@ -44,6 +45,9 @@
         z-index: 2;
         font-size: .7rem;
         letter-spacing: .04em;
+    }
+    .stat-card {
+        overflow: hidden;
     }
 </style>
 @endpush
@@ -102,7 +106,7 @@
                         $slaClass = $hoursAge >= 48 ? 'text-bg-danger' : ($hoursAge >= 24 ? 'text-bg-warning' : 'text-bg-light border text-secondary');
                         $beforeSrc = $report->photo_before_url ?: $fallbackPhoto;
                     @endphp
-                    <div class="col-md-6 col-lg-4">
+                    <div class="col-12 col-md-6 col-lg-4">
                         <div class="card stat-card h-100 border-top border-4 border-primary">
                             <img src="{{ $beforeSrc }}" onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';" class="photo-cover" alt="Foto laporan">
                             <div class="card-body">
@@ -110,15 +114,15 @@
                                     <div class="d-flex flex-wrap gap-1">
                                         <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
                                         @if ($report->other_category_note)
-                                            <span class="badge text-bg-info-subtle text-dark">Usulan: {{ $report->other_category_note }}</span>
+                                            <span class="badge text-bg-info-subtle text-dark text-wrap text-start">Usulan: {{ $report->other_category_note }}</span>
                                         @endif
                                     </div>
                                     <span class="badge {{ $slaClass }}">
                                         <i class="fa-regular fa-clock me-1"></i>{{ $report->created_at->locale('id')->diffForHumans() }}
                                     </span>
                                 </div>
-                                <h6 class="fw-bold">{{ $report->title }}</h6>
-                                <p class="small text-muted mb-1"><i class="fa-solid fa-location-dot me-1"></i>{{ $report->location }}</p>
+                                <h6 class="fw-bold text-break">{{ $report->title }}</h6>
+                                <p class="small text-muted mb-1 text-break"><i class="fa-solid fa-location-dot me-1"></i>{{ $report->location }}</p>
                                 @if ($report->latitude && $report->longitude)
                                     <a class="small" target="_blank" rel="noopener"
                                        href="https://www.google.com/maps?q={{ $report->latitude }},{{ $report->longitude }}">
@@ -130,10 +134,10 @@
                                         <i class="fa-regular fa-hourglass-half me-1"></i>ETA: {{ $report->eta_estimated_completion_at->timezone('Asia/Jakarta')->format('d M H:i') }} WIB
                                     </div>
                                 @endif
-                                <p class="small mt-2 mb-1">{{ \Illuminate\Support\Str::limit($report->description, 140) }}</p>
-                                <p class="small text-muted mb-0">Pelapor: {{ $report->user->name }} · {{ $report->created_at->format('d M Y') }}</p>
+                                <p class="small mt-2 mb-1 text-break">{{ \Illuminate\Support\Str::limit($report->description, 140) }}</p>
+                                <p class="small text-muted mb-0 text-break">Pelapor: {{ $report->user->name }} · {{ $report->created_at->format('d M Y') }}</p>
                             </div>
-                            <div class="card-footer bg-white d-flex gap-2">
+                            <div class="card-footer bg-white d-flex flex-column flex-sm-row gap-2">
                                 <button type="button" class="btn btn-success flex-grow-1"
                                         data-bs-toggle="modal" data-bs-target="#completeModal"
                                         data-url="{{ route('reports.complete', $report) }}"
@@ -145,7 +149,7 @@
                                         data-bs-toggle="modal" data-bs-target="#releaseModal"
                                         data-url="{{ route('reports.release', $report) }}"
                                         data-title="{{ $report->title }}">
-                                    <i class="fa-solid fa-rotate-left"></i>
+                                    <i class="fa-solid fa-rotate-left me-1"></i><span class="d-sm-none">Kembalikan</span>
                                 </button>
                             </div>
                         </div>
@@ -176,7 +180,7 @@
                         $slaClass = $hoursAge >= 48 ? 'text-bg-danger' : ($hoursAge >= 24 ? 'text-bg-warning' : 'text-bg-light border text-secondary');
                         $beforeSrc = $report->photo_before_url ?: $fallbackPhoto;
                     @endphp
-                    <div class="col-md-6 col-lg-4">
+                    <div class="col-12 col-md-6 col-lg-4">
                         <div class="card stat-card h-100 border-top border-4 border-info">
                             <img src="{{ $beforeSrc }}" onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';" class="photo-cover" alt="Foto laporan">
                             <div class="card-body">
@@ -184,17 +188,17 @@
                                     <div class="d-flex flex-wrap gap-1">
                                         <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
                                         @if ($report->other_category_note)
-                                            <span class="badge text-bg-info-subtle text-dark">Usulan: {{ $report->other_category_note }}</span>
+                                            <span class="badge text-bg-info-subtle text-dark text-wrap text-start">Usulan: {{ $report->other_category_note }}</span>
                                         @endif
                                     </div>
                                     <span class="badge {{ $slaClass }}">
                                         <i class="fa-regular fa-clock me-1"></i>{{ $report->created_at->locale('id')->diffForHumans() }}
                                     </span>
                                 </div>
-                                <h6 class="fw-bold">{{ $report->title }}</h6>
-                                <p class="small text-muted mb-1"><i class="fa-solid fa-location-dot me-1"></i>{{ $report->location }}</p>
-                                <p class="small mb-1">{{ \Illuminate\Support\Str::limit($report->description, 140) }}</p>
-                                <p class="small text-muted mb-0">Pelapor: {{ $report->user->name }} · {{ $report->created_at->format('d M Y') }}</p>
+                                <h6 class="fw-bold text-break">{{ $report->title }}</h6>
+                                <p class="small text-muted mb-1 text-break"><i class="fa-solid fa-location-dot me-1"></i>{{ $report->location }}</p>
+                                <p class="small mb-1 text-break">{{ \Illuminate\Support\Str::limit($report->description, 140) }}</p>
+                                <p class="small text-muted mb-0 text-break">Pelapor: {{ $report->user->name }} · {{ $report->created_at->format('d M Y') }}</p>
                             </div>
                             <div class="card-footer bg-white">
                                 <form action="{{ route('reports.start', $report) }}" method="POST">
@@ -248,10 +252,10 @@
                                 <div class="mb-1">
                                     <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
                                 </div>
-                                <h6 class="fw-bold">{{ $report->title }}</h6>
-                                <p class="small text-muted mb-1"><i class="fa-solid fa-location-dot me-1"></i>{{ $report->location }}</p>
-                                <p class="small mb-1"><strong>Eksekutor:</strong> {{ $report->executor_name }}</p>
-                                <p class="small mb-2">{{ \Illuminate\Support\Str::limit($report->executor_note, 100) }}</p>
+                                <h6 class="fw-bold text-break">{{ $report->title }}</h6>
+                                <p class="small text-muted mb-1 text-break"><i class="fa-solid fa-location-dot me-1"></i>{{ $report->location }}</p>
+                                <p class="small mb-1 text-break"><strong>Eksekutor:</strong> {{ $report->executor_name }}</p>
+                                <p class="small mb-2 text-break">{{ \Illuminate\Support\Str::limit($report->executor_note, 100) }}</p>
                                 <div class="small text-muted">
                                     Selesai {{ $report->updated_at->format('d M Y H:i') }}
                                     @if ($report->petugas)
@@ -283,7 +287,7 @@
     </div>
 
     <div class="modal fade" id="releaseModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-dialog-scrollable">
             <form method="POST" class="modal-content">
                 @csrf
                 @method('PATCH')
@@ -314,7 +318,7 @@
     </div>
 
     <div class="modal fade" id="completeModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog">
+        <div class="modal-dialog modal-dialog-scrollable">
             <form method="POST" enctype="multipart/form-data" class="modal-content">
                 @csrf
                 <div class="modal-header">
