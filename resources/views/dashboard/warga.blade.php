@@ -177,19 +177,19 @@
                         @endphp
 
                         <div class="card border-0 shadow-sm rounded-3 p-3 bg-light-subtle">
-                            <div class="d-flex gap-3 align-items-start justify-content-between">
-                                <div class="d-flex gap-3 align-items-center flex-grow-1 min-w-0">
+                            <div class="d-flex flex-column flex-sm-row gap-3 align-items-start justify-content-between">
+                                <div class="d-flex gap-3 align-items-start flex-grow-1 min-w-0 w-100">
                                     <img src="{{ $beforeSrc }}"
                                          onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
-                                         class="rounded-xl object-fit-cover shadow-sm flex-shrink-0"
+                                         class="rounded-3 object-fit-cover shadow-sm flex-shrink-0"
                                          style="width:4rem;height:4rem;" alt="Foto laporan">
                                     <div class="min-w-0 flex-grow-1">
-                                        <div class="fw-bold text-dark text-truncate">{{ $report->title }}</div>
+                                        <div class="fw-bold text-dark text-break">{{ $report->title }}</div>
                                         <div class="small text-muted d-flex flex-wrap align-items-center gap-2 mt-1">
                                             <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
-                                            <span>{{ $report->category->name }}</span>
+                                            <span class="text-break">{{ $report->category->name }}</span>
                                             @if ($report->other_category_note)
-                                                <span class="badge text-bg-info-subtle text-dark">Usulan: {{ $report->other_category_note }}</span>
+                                                <span class="badge text-bg-info-subtle text-dark text-wrap text-start">Usulan: {{ $report->other_category_note }}</span>
                                             @endif
                                             <span>· {{ $report->created_at->format('d M Y H:i') }}</span>
                                         </div>
@@ -202,8 +202,8 @@
                                     </div>
                                 </div>
 
-                                <div class="d-flex flex-column align-items-end gap-2 flex-shrink-0">
-                                    <span class="badge {{ $statusMeta['class'] }} rounded-pill">{{ $report->status_label }}</span>
+                                <div class="d-flex flex-row flex-sm-column align-items-center align-items-sm-end justify-content-between gap-2 w-100 w-sm-auto flex-shrink-0">
+                                    <span class="badge {{ $statusMeta['class'] }} rounded-pill text-nowrap">{{ $report->status_label }}</span>
                                     <div class="d-flex flex-wrap gap-1 justify-content-end">
                                         <button type="button" class="btn btn-sm btn-outline-primary"
                                                 data-bs-toggle="modal" data-bs-target="#detail-{{ $report->id }}">
