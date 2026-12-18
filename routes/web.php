@@ -11,8 +11,10 @@ use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\RoleLoginController;
+use App\Http\Controllers\WargaModerationController;
 use App\Http\Middleware\EnsureUserIsActive;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 // Publik
 Route::get('/', [LandingController::class, 'index'])->name('landing');
@@ -52,7 +54,13 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::put('/warga/profil', [ProfileController::class, 'updateData'])->name('warga.profile.update');
         Route::post('/warga/profil/foto', [ProfileController::class, 'updatePhoto'])->name('warga.profile.photo.update');
         Route::delete('/warga/profil/foto', [ProfileController::class, 'destroyPhoto'])->name('warga.profile.photo.destroy');
-        Route::post('/reports', [ReportController::class, 'store'])->name('reports.store');
+        Route::post('/reports', [ReportController::class, 'store'])
+            ->middleware('throttle:10,60')
+            ->name('reports.store');
+        Route::put('/reports/{report}', [ReportController::class, 'update'])
+            ->middleware('throttle:15,60')
+            ->name('reports.update');
+        Route::delete('/reports/{report}', [ReportController::class, 'destroyByWarga'])->name('reports.destroy');
         Route::post('/reports/{report}/rate', [ReportController::class, 'rate'])->name('reports.rate');
     });
 
@@ -61,6 +69,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::patch('/reports/{report}/verify', [ReportController::class, 'verify'])->name('reports.verify');
 
         Route::prefix('admin')->name('admin.')->group(function () {
+            Route::patch('/categories/{category}/activate', [ReportController::class, 'activateCategory'])->name('categories.activate');
             Route::get('/audit-log', [AuditLogController::class, 'index'])->name('audit-log.index');
             Route::get('/audit-log/verify', AuditVerifyController::class)->name('audit-log.verify');
             Route::get('/laporan', [ReportController::class, 'adminReports'])->name('reports.index');
@@ -76,6 +85,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             // Backup data
             Route::get('/backup', [BackupController::class, 'index'])->name('backup.index');
             Route::post('/backup', [BackupController::class, 'store'])->name('backup.store');
+            Route::get('/backup/audit', [BackupController::class, 'exportAudit'])->name('backup.audit');
             Route::get('/backup/{file}/download', [BackupController::class, 'download'])->name('backup.download');
             Route::delete('/backup/{file}', [BackupController::class, 'destroy'])->name('backup.destroy');
 
@@ -94,6 +104,10 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
             Route::get('/petugas/{petugas}/edit', [PetugasController::class, 'edit'])->name('petugas.edit');
             Route::put('/petugas/{petugas}', [PetugasController::class, 'update'])->name('petugas.update');
             Route::patch('/petugas/{petugas}/toggle', [PetugasController::class, 'toggle'])->name('petugas.toggle');
+
+            // Moderasi akun warga
+            Route::get('/warga', [WargaModerationController::class, 'index'])->name('warga.index');
+            Route::patch('/warga/{user}/toggle', [WargaModerationController::class, 'toggle'])->name('warga.toggle');
         });
     });
 
@@ -116,25 +130,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
 });
 
 Route::get('/media/{path}', function (string $path) {
-    abort_if(str_contains($path, '..'), 403);
+    $disk = Storage::disk(config('filesystems.default', 's3'));
+    abort_unless($disk->exists($path), 404);
 
-    $baseDir = config('filesystems.disks.public.root');
-    $fullPath = rtrim($baseDir, '/') . '/' . ltrim($path, '/');
-
-    abort_unless(is_file($fullPath), 404);
-
-    $ext = strtolower(pathinfo($fullPath, PATHINFO_EXTENSION));
-    $mime = match ($ext) {
-        'jpg', 'jpeg' => 'image/jpeg',
-        'png' => 'image/png',
-        'webp' => 'image/webp',
-        'gif' => 'image/gif',
-        'svg' => 'image/svg+xml',
-        default => 'application/octet-stream',
-    };
-
-    return response(file_get_contents($fullPath), 200, [
-        'Content-Type' => $mime,
-        'Cache-Control' => 'public, max-age=86400',
-    ]);
+    return $disk->response($path);
 })->where('path', '.*');
