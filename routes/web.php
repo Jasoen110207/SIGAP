@@ -46,6 +46,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     // Dashboard (otomatis sesuai role)
     Route::get('/dashboard', [ReportController::class, 'index'])->name('dashboard');
     Route::get('/reports', fn () => redirect()->route('dashboard'));
+    Route::get('/reports/{report}', fn () => redirect()->route('dashboard'));
 
     // Warga
     Route::middleware(['auth', 'role:user'])->group(function () {
@@ -130,7 +131,8 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     });
 });
 
-Route::get('/media/{path}', function (string $path) {$disk = Storage::disk(config('filesystems.default', 's3'));
+Route::get('/media/{path}', function (string $path) {
+    $disk = Storage::disk(config('filesystems.default', 's3'));
     abort_unless($disk->exists($path), 404);
 
     return $disk->response($path);
