@@ -9,6 +9,10 @@
     .js-edit-map { height: 220px; border-radius: .75rem; border: 1px solid #dfe6ee; margin-top: .75rem; z-index: 0; }
     .petugas-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: .7rem .9rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
     .petugas-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 2px solid #0F294A; background: #0F294A; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 1rem; }
+    .sigap-navy-header { background-color: #0F294A !important; color: #ffffff !important; border-top: 4px solid #1E3A5F; }
+    .sigap-navy-btn { background-color: #0F294A !important; border-color: #0F294A !important; color: #ffffff !important; }
+    .sigap-navy-btn:hover { background-color: #1E3A5F !important; border-color: #1E3A5F !important; color: #ffffff !important; }
+    .sigap-form-card { border: 1px solid #cbd5e1 !important; border-top: 4px solid #0F294A !important; }
 </style>
 @endpush
 
@@ -48,22 +52,23 @@
 <div class="row g-4">
     {{-- Form Buat Laporan --}}
     <div class="col-lg-4">
-        <div class="card stat-card border-0 shadow-sm rounded-4 overflow-hidden">
-            <div class="card-header bg-[#0F294A] text-white px-4 py-3 border-0 fw-bold">
-                <i class="fa-solid fa-pen-to-square me-2"></i>Buat Laporan Baru
+        <div class="card stat-card sigap-form-card shadow-sm rounded-4 overflow-hidden">
+            <div class="card-header sigap-navy-header px-4 py-3 border-0 fw-bold d-flex align-items-center">
+                <i class="fa-solid fa-pen-to-square me-2"></i>
+                <span>Buat Laporan Baru</span>
             </div>
-            <div class="card-body">
+            <div class="card-body p-4">
                 <form action="{{ route('reports.store') }}" method="POST" enctype="multipart/form-data">
                     @csrf
                     <div class="mb-3">
-                        <label for="title" class="form-label">Judul Laporan</label>
+                        <label for="title" class="form-label fw-semibold text-dark">Judul Laporan</label>
                         <input type="text" id="title" name="title" value="{{ old('title') }}"
                                class="form-control @error('title') is-invalid @enderror" maxlength="150" required>
                         @error('title')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="mb-3">
-                        <label for="category_id" class="form-label">Kategori</label>
+                        <label for="category_id" class="form-label fw-semibold text-dark">Kategori</label>
                         <select id="category_id" name="category_id" class="form-select @error('category_id') is-invalid @enderror" required>
                             <option value="">— Pilih kategori —</option>
                             @foreach ($categories as $category)
@@ -78,7 +83,7 @@
                     </div>
 
                     <div class="mb-3 d-none" id="other-category-wrap">
-                        <label for="other_category_note" class="form-label">Usulan Kategori Lainnya</label>
+                        <label for="other_category_note" class="form-label fw-semibold text-dark">Usulan Kategori Lainnya</label>
                         <input type="text" id="other_category_note" name="other_category_note"
                                value="{{ old('other_category_note') }}" maxlength="100"
                                class="form-control @error('other_category_note') is-invalid @enderror"
@@ -87,14 +92,14 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="description" class="form-label">Deskripsi</label>
+                        <label for="description" class="form-label fw-semibold text-dark">Deskripsi</label>
                         <textarea id="description" name="description" rows="4"
                                   class="form-control @error('description') is-invalid @enderror" required>{{ old('description') }}</textarea>
                         @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
 
                     <div class="mb-3">
-                        <label for="location" class="form-label">Alamat / Lokasi</label>
+                        <label for="location" class="form-label fw-semibold text-dark">Alamat / Lokasi</label>
                         <input type="text" id="location" name="location" value="{{ old('location') }}"
                                class="form-control @error('location') is-invalid @enderror" required>
                         @error('location')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -108,7 +113,7 @@
                     </div>
 
                     <div class="mb-3">
-                        <label for="photo_before" class="form-label">Foto Bukti Awal</label>
+                        <label for="photo_before" class="form-label fw-semibold text-dark">Foto Bukti Awal</label>
                         <input type="file" id="photo_before" name="photo_before" accept="image/*"
                                class="form-control @error('photo_before') is-invalid @enderror" required>
                         @error('photo_before')<div class="invalid-feedback">{{ $message }}</div>@enderror
@@ -118,7 +123,7 @@
                         </div>
                     </div>
 
-                    <button type="submit" class="btn btn-primary w-100 bg-[#0F294A] hover:bg-[#1E3A5F] border-0">
+                    <button type="submit" class="btn sigap-navy-btn w-100 fw-semibold py-2">
                         <i class="fa-solid fa-paper-plane me-1"></i>Kirim Laporan
                     </button>
                 </form>
@@ -129,11 +134,11 @@
     {{-- Daftar Laporan Warga --}}
     <div class="col-lg-8">
         <div class="card stat-card border-0 shadow-sm rounded-4 overflow-hidden">
-            <div class="card-header bg-white fw-bold border-0 px-4 py-3">
-                <i class="fa-solid fa-list-check me-2 text-[#0F294A]"></i>Laporanku
+            <div class="card-header bg-white fw-bold border-bottom px-4 py-3 text-dark">
+                <i class="fa-solid fa-list-check me-2" style="color:#0F294A;"></i>Laporanku
             </div>
 
-            <div class="px-4 pb-3">
+            <div class="px-4 pt-3 pb-3">
                 <div class="d-flex flex-wrap gap-2">
                     @foreach ($statusTabs as $value => $label)
                         @php
@@ -141,9 +146,9 @@
                             $count = $tabCounts[$value] ?? 0;
                         @endphp
                         <a href="{{ route('dashboard', ['status' => $value]) }}"
-                           class="btn btn-sm d-inline-flex align-items-center gap-2 rounded-pill {{ $isActive ? 'bg-[#0F294A] text-white' : 'btn-outline-secondary text-secondary' }}">
+                           class="btn btn-sm d-inline-flex align-items-center gap-2 rounded-pill {{ $isActive ? 'sigap-navy-btn' : 'btn-outline-secondary text-secondary' }}">
                             <span>{{ $label }}</span>
-                            <span class="badge rounded-pill {{ $isActive ? 'bg-white text-[#0F294A]' : 'bg-secondary-subtle text-secondary' }}">{{ $count }}</span>
+                            <span class="badge rounded-pill {{ $isActive ? 'bg-white text-dark' : 'bg-secondary-subtle text-secondary' }}">{{ $count }}</span>
                         </a>
                     @endforeach
                 </div>
