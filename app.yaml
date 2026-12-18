@@ -4,11 +4,11 @@ owner: iamtias16
 package: .
 app_id: da_nP7IptBUwpzD
 jobs:
-- name: after_deploy
-  trigger: post-deployment
-  action:
-    execute:
-      command: after_deploy
+  - name: after_deploy
+    trigger: post-deployment
+    action:
+      execute:
+        command: after_deploy
 annotations:
   anybuild.run/config:
     composer_build_script: post-update-cmd
@@ -16,7 +16,7 @@ annotations:
     name: out
     node_build_command: npm run build
     node_install_inputs:
-    - package.json
+      - package.json
     node_package_manager: npm
     npm_version: '11'
     php_framework: laravel
@@ -25,15 +25,8 @@ annotations:
   anybuild.run/provider: laravel
   anybuild.run/version: 0.34.0
   wasmer.io/version: 7.6.0
-  volumes:
-- name: storage
-  mount: /data
-enableDatabase: true
-enable_email: true
 volumes:
-- name: storage
-  mount: /data
-enableDatabase: true
-enable_email: true
+  - name: storage
+    mount: /data
 enableDatabase: true
 enable_email: true
