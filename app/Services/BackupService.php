@@ -61,6 +61,62 @@ class BackupService
     }
 
     /**
+     * Mengekspor snapshot audit_logs + manifest hash checkpoint ke ZIP/JSON.
+     */
+    public function exportAuditArchive(): array
+    {
+        $disk = Storage::disk('local');
+        $archiveDir = self::DIR . '/audit-archives';
+        $disk->makeDirectory($archiveDir);
+
+        $rows = DB::table('audit_logs')->orderBy('id')->get();
+        $first = $rows->first();
+        $last = $rows->last();
+
+        $manifest = [
+            'exported_at' => now()->toIso8601String(),
+            'total_rows' => $rows->count(),
+            'first_id' => $first?->id,
+            'last_id' => $last?->id,
+            'first_hash' => $first?->hash ?? null,
+            'last_hash' => $last?->hash ?? null,
+        ];
+
+        $jsonPayload = json_encode([
+            'manifest' => $manifest,
+            'records' => $rows,
+        ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
+
+        $base = 'sigap-audit-' . now()->format('Y-m-d_His');
+
+        if (class_exists(\ZipArchive::class)) {
+            $fileName = $base . '.zip';
+            $relativePath = $archiveDir . '/' . $fileName;
+            $zipPath = $disk->path($relativePath);
+
+            $zip = new \ZipArchive();
+            if ($zip->open($zipPath, \ZipArchive::CREATE | \ZipArchive::OVERWRITE) !== true) {
+                throw new \RuntimeException('Tidak bisa membuat ZIP arsip audit.');
+            }
+
+            $zip->addFromString('audit_logs.json', (string) $jsonPayload);
+            $zip->addFromString('manifest.json', json_encode($manifest, JSON_PRETTY_PRINT));
+            $zip->close();
+        } else {
+            $fileName = $base . '.json';
+            $relativePath = $archiveDir . '/' . $fileName;
+            $disk->put($relativePath, (string) $jsonPayload);
+        }
+
+        return [
+            'name' => $fileName,
+            'path' => $relativePath,
+            'count' => $rows->count(),
+            'last_hash' => $manifest['last_hash'],
+        ];
+    }
+
+    /**
      * Daftar semua backup, terbaru dulu.
      */
     public function all(): array
@@ -149,7 +205,7 @@ class BackupService
         }
 
         // Semua file upload (foto profil, foto laporan, dll).
-        $root = rtrim(Storage::disk('public')->path(''), '/\\');
+        $root = rtrim(Storage::disk('s3')->path(''), '/\\');
 
         if (is_dir($root)) {
             $iterator = new \RecursiveIteratorIterator(

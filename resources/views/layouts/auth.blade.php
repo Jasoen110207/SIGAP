@@ -5,7 +5,9 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <title>@yield('title', 'SIGAP') — Sistem Informasi Gerak Aduan Publik</title>
-    <link rel="icon" type="image/png" href="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}?v=2">
+    <link rel="shortcut icon" type="image/png" href="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}?v=2">
+    <link rel="apple-touch-icon" href="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}?v=2">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -33,9 +35,6 @@
             font-family: 'Plus Jakarta Sans', 'Public Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
         }
 
-        /* Background batik terang.
-           Angka .82 = tebal lapisan putih. Makin kecil, batik makin jelas.
-           380px = ukuran motif (gambar asli 512px, jangan dibesarkan lebih dari itu). */
         .auth-screen {
             min-height: 100vh;
             display: flex;
@@ -165,7 +164,6 @@
             text-decoration: none;
         }
 
-        /* Link "Kembali ke Halaman Utama" di bawah kartu (latar terang, jadi warnanya gelap) */
         .auth-back-outside {
             margin-top: 1.25rem;
             padding: .5rem 1.1rem;
@@ -241,7 +239,6 @@
             box-shadow: 0 0 0 0.2rem rgba(30, 58, 95, 0.10);
         }
 
-        /* Tombol "lihat password" menyatu dengan kolom input (sudut sama-sama melengkung) */
         .auth-form .input-group > .form-control {
             border-top-left-radius: 0.9rem;
             border-bottom-left-radius: 0.9rem;

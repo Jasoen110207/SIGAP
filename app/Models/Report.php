@@ -16,6 +16,7 @@ class Report extends Model
     protected $fillable = [
         'user_id',
         'category_id',
+        'other_category_note',
         'petugas_id',
         'title',
         'description',
@@ -51,6 +52,12 @@ class Report extends Model
         'eta_estimated_completion_at' => 'datetime',
         'eta_predicted_at' => 'datetime',
     ];
+
+    public function canBeEditedByWarga(int $userId): bool
+    {
+        return (int) $this->user_id === $userId
+            && in_array($this->status, [self::STATUS_PENDING, self::STATUS_REJECTED], true);
+    }
 
     public function user(): BelongsTo
     {
@@ -111,6 +118,11 @@ class Report extends Model
     public function getPhotoAfterUrlAttribute(): ?string
     {
         return $this->resolvePhotoUrl($this->photo_after);
+    }
+
+    public function getPetugasPhotoUrlAttribute(): ?string
+    {
+        return $this->resolvePhotoUrl($this->petugas?->photo);
     }
 
     /**

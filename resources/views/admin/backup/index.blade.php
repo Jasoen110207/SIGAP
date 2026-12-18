@@ -23,12 +23,15 @@
             </div>
         @endunless
 
-        <form action="{{ route('admin.backup.store') }}" method="POST" id="backupForm">
+        <form action="{{ route('admin.backup.store') }}" method="POST" id="backupForm" class="d-inline">
             @csrf
             <button type="submit" class="btn btn-primary" id="backupBtn">
                 <i class="fa-solid fa-cloud-arrow-down me-1"></i>Buat Backup Sekarang
             </button>
         </form>
+        <a href="{{ route('admin.backup.audit') }}" class="btn btn-outline-secondary ms-2">
+            <i class="fa-solid fa-file-shield me-1"></i>Ekspor Arsip Audit
+        </a>
 
         <div class="form-text mt-3">
             File backup berisi data pribadi warga dan hash password. Simpan dengan aman dan jangan dibagikan sembarangan.

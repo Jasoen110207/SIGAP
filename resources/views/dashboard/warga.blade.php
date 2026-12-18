@@ -5,37 +5,10 @@
 @push('styles')
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
 <style>
-    #report-map {
-        height: 240px;
-        border-radius: .75rem;
-        border: 1px solid #dfe6ee;
-        margin-top: .75rem;
-        z-index: 0;
-    }
-    .petugas-card {
-        background: #ffffff;
-        border: 1px solid #e2e8f0;
-        border-radius: .75rem;
-        padding: .65rem .85rem;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: .75rem;
-    }
-    .petugas-avatar {
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        object-fit: cover;
-        flex-shrink: 0;
-        border: 2px solid #0F294A;
-        background: #0F294A;
-        color: #fff;
-        display: grid;
-        place-items: center;
-        font-weight: 700;
-        font-size: 1rem;
-    }
+    #report-map { height: 250px; border-radius: .75rem; border: 1px solid #dfe6ee; margin-top: .75rem; z-index: 0; }
+    .js-edit-map { height: 220px; border-radius: .75rem; border: 1px solid #dfe6ee; margin-top: .75rem; z-index: 0; }
+    .petugas-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: .7rem .9rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    .petugas-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 2px solid #0F294A; background: #0F294A; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 1rem; }
 </style>
 @endpush
 
@@ -49,7 +22,6 @@
         'danger' => ['class' => 'text-bg-danger', 'progress' => 'bg-danger'],
         'secondary' => ['class' => 'text-bg-secondary', 'progress' => 'bg-secondary'],
     ];
-
     $statusTabs = [
         'semua' => 'Semua',
         'verifikasi' => 'Verifikasi',
@@ -57,15 +29,27 @@
         'selesai' => 'Selesai',
         'ditolak' => 'Ditolak',
     ];
-
     $stepLabels = ['Dikirim', 'Divalidasi', 'Dikerjakan', 'Selesai'];
-
     $fallbackPhoto = 'data:image/svg+xml;utf8,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="600" height="360" viewBox="0 0 600 360"><rect width="600" height="360" fill="#e2e8f0"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#64748b" font-family="Arial, sans-serif" font-size="18">Foto tidak tersedia</text></svg>');
 @endphp
+
+@if ($errors->any())
+    <div class="alert alert-danger alert-dismissible fade show rounded-3 mb-4" role="alert">
+        <div class="fw-semibold mb-1"><i class="fa-solid fa-triangle-exclamation me-1"></i>Periksa kembali isian formulir:</div>
+        <ul class="mb-0 small">
+            @foreach ($errors->all() as $error)
+                <li>{{ $error }}</li>
+            @endforeach
+        </ul>
+        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
+@endif
+
 <div class="row g-4">
+    {{-- Form Buat Laporan --}}
     <div class="col-lg-4">
         <div class="card stat-card border-0 shadow-sm rounded-4 overflow-hidden">
-            <div class="card-header bg-[#0F294A] text-white px-6 py-4 rounded-t-2xl border-0 fw-bold">
+            <div class="card-header bg-[#0F294A] text-white px-4 py-3 border-0 fw-bold">
                 <i class="fa-solid fa-pen-to-square me-2"></i>Buat Laporan Baru
             </div>
             <div class="card-body">
@@ -75,46 +59,65 @@
                         <label for="title" class="form-label">Judul Laporan</label>
                         <input type="text" id="title" name="title" value="{{ old('title') }}"
                                class="form-control @error('title') is-invalid @enderror" maxlength="150" required>
+                        @error('title')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
+
                     <div class="mb-3">
                         <label for="category_id" class="form-label">Kategori</label>
-                        <select id="category_id" name="category_id"
-                                class="form-select @error('category_id') is-invalid @enderror" required>
+                        <select id="category_id" name="category_id" class="form-select @error('category_id') is-invalid @enderror" required>
                             <option value="">— Pilih kategori —</option>
                             @foreach ($categories as $category)
-                                <option value="{{ $category->id }}" @selected(old('category_id') == $category->id)>
+                                <option value="{{ $category->id }}"
+                                        data-is-other="{{ $category->is_other ? '1' : '0' }}"
+                                        @selected(old('category_id') == $category->id)>
                                     {{ $category->name }}
                                 </option>
                             @endforeach
                         </select>
+                        @error('category_id')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
+
+                    <div class="mb-3 d-none" id="other-category-wrap">
+                        <label for="other_category_note" class="form-label">Usulan Kategori Lainnya</label>
+                        <input type="text" id="other_category_note" name="other_category_note"
+                               value="{{ old('other_category_note') }}" maxlength="100"
+                               class="form-control @error('other_category_note') is-invalid @enderror"
+                               placeholder="Contoh: Pohon Tumbang">
+                        @error('other_category_note')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                    </div>
+
                     <div class="mb-3">
                         <label for="description" class="form-label">Deskripsi</label>
                         <textarea id="description" name="description" rows="4"
-                                  class="form-control @error('description') is-invalid @enderror"
-                                  placeholder="Jelaskan masalah secara rinci..." required>{{ old('description') }}</textarea>
+                                  class="form-control @error('description') is-invalid @enderror" required>{{ old('description') }}</textarea>
+                        @error('description')<div class="invalid-feedback">{{ $message }}</div>@enderror
                     </div>
+
                     <div class="mb-3">
                         <label for="location" class="form-label">Alamat / Lokasi</label>
                         <input type="text" id="location" name="location" value="{{ old('location') }}"
-                               class="form-control @error('location') is-invalid @enderror"
-                               placeholder="Contoh: Jl. Melati No. 5 RT 02/RW 03" required>
+                               class="form-control @error('location') is-invalid @enderror" required>
+                        @error('location')<div class="invalid-feedback">{{ $message }}</div>@enderror
                         <input type="hidden" id="latitude" name="latitude" value="{{ old('latitude') }}">
                         <input type="hidden" id="longitude" name="longitude" value="{{ old('longitude') }}">
                         <button type="button" id="btn-geo" class="btn btn-sm btn-outline-secondary mt-2">
                             <i class="fa-solid fa-location-crosshairs me-1"></i>Gunakan lokasi saya
                         </button>
                         <small id="geo-status" class="text-muted ms-1"></small>
-
-                        <div id="report-map" aria-label="Peta untuk menandai lokasi masalah"></div>
-                        <div class="form-text">Klik peta atau geser pin untuk menandai titik lokasi yang tepat.</div>
+                        <div id="report-map"></div>
                     </div>
+
                     <div class="mb-3">
                         <label for="photo_before" class="form-label">Foto Bukti Awal</label>
                         <input type="file" id="photo_before" name="photo_before" accept="image/*"
                                class="form-control @error('photo_before') is-invalid @enderror" required>
-                        <div class="form-text">JPG/PNG/WEBP, maksimal 4 MB.</div>
+                        @error('photo_before')<div class="invalid-feedback">{{ $message }}</div>@enderror
+                        <div class="mt-2 d-none" id="photo-before-preview-wrap">
+                            <img id="photo-before-preview" src="" alt="Preview foto bukti awal"
+                                 class="rounded-3 border object-fit-cover" style="width:100%;max-height:180px;">
+                        </div>
                     </div>
+
                     <button type="submit" class="btn btn-primary w-100 bg-[#0F294A] hover:bg-[#1E3A5F] border-0">
                         <i class="fa-solid fa-paper-plane me-1"></i>Kirim Laporan
                     </button>
@@ -123,6 +126,7 @@
         </div>
     </div>
 
+    {{-- Daftar Laporan Warga --}}
     <div class="col-lg-8">
         <div class="card stat-card border-0 shadow-sm rounded-4 overflow-hidden">
             <div class="card-header bg-white fw-bold border-0 px-4 py-3">
@@ -130,7 +134,7 @@
             </div>
 
             <div class="px-4 pb-3">
-                <div class="d-flex flex-wrap gap-2 mb-3">
+                <div class="d-flex flex-wrap gap-2">
                     @foreach ($statusTabs as $value => $label)
                         @php
                             $isActive = $selectedStatus === $value;
@@ -139,9 +143,7 @@
                         <a href="{{ route('dashboard', ['status' => $value]) }}"
                            class="btn btn-sm d-inline-flex align-items-center gap-2 rounded-pill {{ $isActive ? 'bg-[#0F294A] text-white' : 'btn-outline-secondary text-secondary' }}">
                             <span>{{ $label }}</span>
-                            <span class="badge rounded-pill {{ $isActive ? 'bg-white text-[#0F294A]' : 'bg-secondary-subtle text-secondary' }}">
-                                {{ $count }}
-                            </span>
+                            <span class="badge rounded-pill {{ $isActive ? 'bg-white text-[#0F294A]' : 'bg-secondary-subtle text-secondary' }}">{{ $count }}</span>
                         </a>
                     @endforeach
                 </div>
@@ -163,10 +165,10 @@
                                 'danger' => '#dc3545',
                                 default => '#6c757d',
                             };
-                            $waPhone = $report->petugas?->phone
-                                ? preg_replace('/^0/', '62', preg_replace('/\D+/', '', $report->petugas->phone))
-                                : null;
                             $beforeSrc = $report->photo_before_url ?: $fallbackPhoto;
+                            $petugasPhotoSrc = $report->petugas_photo_url;
+                            $initial = strtoupper(substr($report->petugas?->name ?? 'P', 0, 1));
+                            $initialFallbackSvg = 'data:image/svg+xml;utf8,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88"><rect width="88" height="88" fill="#0F294A"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="34" font-weight="700">' . e($initial) . '</text></svg>');
                         @endphp
 
                         <div class="card border-0 shadow-sm rounded-3 p-3 bg-light-subtle">
@@ -174,229 +176,171 @@
                                 <div class="d-flex gap-3 align-items-center flex-grow-1 min-w-0">
                                     <img src="{{ $beforeSrc }}"
                                          onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
-                                         class="w-16 h-16 rounded-xl object-fit-cover shadow-sm flex-shrink-0"
-                                         alt="Foto laporan"
-                                         style="width: 4rem; height: 4rem; object-fit: cover;">
-
+                                         class="rounded-xl object-fit-cover shadow-sm flex-shrink-0"
+                                         style="width:4rem;height:4rem;" alt="Foto laporan">
                                     <div class="min-w-0 flex-grow-1">
                                         <div class="fw-bold text-dark text-truncate">{{ $report->title }}</div>
                                         <div class="small text-muted d-flex flex-wrap align-items-center gap-2 mt-1">
                                             <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
                                             <span>{{ $report->category->name }}</span>
-                                            <span>·</span>
-                                            <span>{{ $report->created_at->format('d M Y H:i') }}</span>
+                                            @if ($report->other_category_note)
+                                                <span class="badge text-bg-info-subtle text-dark">Usulan: {{ $report->other_category_note }}</span>
+                                            @endif
+                                            <span>· {{ $report->created_at->format('d M Y H:i') }}</span>
                                         </div>
+                                        @if ($report->eta_estimated_completion_at && $report->status !== 'completed' && $report->status !== 'rejected')
+                                            <div class="small text-primary mt-1">
+                                                <i class="fa-regular fa-clock me-1"></i>Estimasi selesai:
+                                                <strong>{{ $report->eta_estimated_completion_at->timezone('Asia/Jakarta')->format('d M Y H:i') }} WIB</strong>
+                                            </div>
+                                        @endif
                                     </div>
                                 </div>
 
                                 <div class="d-flex flex-column align-items-end gap-2 flex-shrink-0">
                                     <span class="badge {{ $statusMeta['class'] }} rounded-pill">{{ $report->status_label }}</span>
-                                    <div class="d-flex gap-2">
+                                    <div class="d-flex flex-wrap gap-1 justify-content-end">
                                         <button type="button" class="btn btn-sm btn-outline-primary"
                                                 data-bs-toggle="modal" data-bs-target="#detail-{{ $report->id }}">
                                             <i class="fa-solid fa-eye me-1"></i>Detail
                                         </button>
+
                                         @if ($report->status === 'completed' && $report->rating === null)
                                             <button type="button" class="btn btn-sm btn-warning"
-                                                    data-bs-toggle="modal" data-bs-target="#detail-{{ $report->id }}">
+                                                    data-bs-toggle="modal" data-bs-target="#rate-{{ $report->id }}">
                                                 <i class="fa-solid fa-star me-1"></i>Beri Rating
                                             </button>
+                                        @endif
+
+                                        @if (in_array($report->status, ['pending', 'rejected'], true))
+                                            <button type="button" class="btn btn-sm {{ $report->status === 'rejected' ? 'btn-warning' : 'btn-outline-secondary' }}"
+                                                    data-bs-toggle="modal" data-bs-target="#edit-{{ $report->id }}">
+                                                <i class="fa-solid fa-pen me-1"></i>{{ $report->status === 'rejected' ? 'Ajukan Ulang' : 'Edit' }}
+                                            </button>
+                                            <form action="{{ route('reports.destroy', $report) }}" method="POST"
+                                                  onsubmit="return confirm('Hapus laporan ini?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                    <i class="fa-solid fa-trash"></i>
+                                                </button>
+                                            </form>
                                         @endif
                                     </div>
                                 </div>
                             </div>
 
-                            {{-- Kartu Petugas Penanggung Jawab (ala Shopee) --}}
                             @if ($report->petugas && in_array($report->status, ['in_progress', 'completed'], true))
                                 <div class="petugas-card mt-3">
                                     <div class="d-flex align-items-center gap-3 min-w-0">
-                                        @if ($report->petugas->photo_url)
-                                            <img src="{{ $report->petugas->photo_url }}" alt="Foto {{ $report->petugas->name }}" class="petugas-avatar">
+                                        @if ($petugasPhotoSrc)
+                                            <img src="{{ $petugasPhotoSrc }}"
+                                                 onerror="this.onerror=null;this.src='{{ $initialFallbackSvg }}';"
+                                                 alt="Foto {{ $report->petugas->name }}" class="petugas-avatar">
                                         @else
-                                            <div class="petugas-avatar">
-                                                {{ strtoupper(substr($report->petugas->name, 0, 1)) }}
-                                            </div>
+                                            <div class="petugas-avatar">{{ $initial }}</div>
                                         @endif
                                         <div class="min-w-0">
-                                            <div class="small text-muted" style="font-size: .75rem;">
-                                                {{ $report->status === 'in_progress' ? 'Sedang ditangani oleh petugas' : 'Ditangani oleh petugas' }}
-                                            </div>
-                                            <div class="fw-bold text-dark text-truncate d-flex align-items-center gap-1">
-                                                <span>{{ $report->petugas->name }}</span>
-                                                <i class="fa-solid fa-circle-check text-primary small" title="Petugas Resmi Kelurahan"></i>
-                                            </div>
-                                            <div class="small text-muted">Tim {{ $report->category->name }} · Kelurahan Mojosongo</div>
+                                            <div class="small text-muted" style="font-size:.75rem;">Ditangani oleh petugas</div>
+                                            <div class="fw-bold text-dark text-truncate">{{ $report->petugas->name }}</div>
                                         </div>
                                     </div>
-
-                                    @if ($waPhone && $report->status === 'in_progress')
-                                        <a href="https://wa.me/{{ $waPhone }}?text={{ urlencode('Halo Pak/Bu ' . $report->petugas->name . ', saya pelapor aduan ' . $report->report_code . ' (' . $report->title . ') di SIGAP.') }}"
-                                           target="_blank" rel="noopener"
-                                           class="btn btn-sm btn-outline-success rounded-pill flex-shrink-0">
-                                            <i class="fa-brands fa-whatsapp me-1"></i>Hubungi
-                                        </a>
+                                    @if ($report->rating !== null)
+                                        <span class="badge text-bg-warning">
+                                            <i class="fa-solid fa-star me-1"></i>{{ $report->rating }}/5
+                                        </span>
                                     @endif
                                 </div>
                             @endif
 
-                            <div class="mt-3">
-                                @if ($report->status !== 'rejected')
-                                    <div class="progress mb-2" role="progressbar" aria-label="Progress laporan" style="height: 8px;">
-                                        <div class="progress-bar" style="width: {{ $progress }}%; background-color: {{ $progressColor }};"></div>
+                            @if ($report->status !== 'rejected')
+                                <div class="mt-3">
+                                    <div class="progress mb-2" style="height:8px;">
+                                        <div class="progress-bar" style="width:{{ $progress }}%;background-color:{{ $progressColor }};"></div>
                                     </div>
                                     <div class="d-flex justify-content-between gap-2 text-xs text-muted w-100">
                                         @foreach ($stepLabels as $index => $label)
-                                            @php $isActive = $index <= ($stepIndex === false ? -1 : $stepIndex); @endphp
-                                            <span class="text-center flex-fill text-nowrap {{ $isActive ? 'text-dark fw-semibold' : 'text-muted' }}">
+                                            <span class="text-center flex-fill {{ $index <= ($stepIndex === false ? -1 : $stepIndex) ? 'text-dark fw-semibold' : '' }}">
                                                 {{ $label }}
                                             </span>
                                         @endforeach
                                     </div>
-                                @endif
-
-                                @if ($report->status === 'completed' && $report->rating)
-                                    <div class="mt-2 small text-muted">
-                                        @include('partials.stars', ['value' => $report->rating])
-                                    </div>
-                                @endif
-                            </div>
+                                </div>
+                            @endif
                         </div>
                     @empty
-                        <div class="text-center text-muted py-5">
-                            <i class="fa-regular fa-folder-open fa-2x d-block mb-2"></i>
-                            Tidak ada laporan pada kategori ini.
-                        </div>
+                        <div class="text-center text-muted py-5">Tidak ada laporan pada kategori ini.</div>
                     @endforelse
                 </div>
             </div>
 
             @if ($reports->hasPages())
                 <div class="card-footer bg-white border-0 px-4 pb-3 pt-0">
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-2">
-                        <small class="text-muted">
-                            Showing {{ $reports->firstItem() }} to {{ $reports->lastItem() }} of {{ $reports->total() }} results
-                        </small>
-                        <div>{{ $reports->links('pagination::bootstrap-5') }}</div>
-                    </div>
+                    {{ $reports->links('pagination::bootstrap-5') }}
                 </div>
             @endif
         </div>
     </div>
 </div>
 
-{{-- Modal Detail + Tracking + Rating --}}
+{{-- Modals Detail, Rating, dan Edit/Ajukan Ulang --}}
 @foreach ($reports as $report)
     @php
-        $modalStatusMeta = $statusStyles[$report->status_badge] ?? $statusStyles['secondary'];
         $modalBeforeSrc = $report->photo_before_url ?: $fallbackPhoto;
         $modalAfterSrc = $report->photo_after_url ?: $fallbackPhoto;
     @endphp
+
     <div class="modal fade" id="detail-{{ $report->id }}" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-lg modal-dialog-scrollable">
             <div class="modal-content">
                 <div class="modal-header">
-                    <div>
-                        <h5 class="modal-title">{{ $report->title }}</h5>
-                        <div class="d-flex flex-wrap gap-1 mt-1">
-                            <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
-                            <span class="badge {{ $modalStatusMeta['class'] }}">{{ $report->status_label }}</span>
-                            <span class="badge text-bg-secondary">{{ $report->category->name }}</span>
-                        </div>
-                    </div>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    <h5 class="modal-title">{{ $report->title }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
                 </div>
                 <div class="modal-body">
-                    <p class="mb-1"><i class="fa-solid fa-location-dot me-1 text-danger"></i>{{ $report->location }}</p>
-                    <p class="text-muted small">Dikirim {{ $report->created_at->format('d M Y H:i') }}</p>
+                    <div class="d-flex flex-wrap gap-2 mb-2">
+                        <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                        <span class="badge text-bg-secondary">{{ $report->category->name }}</span>
+                        @if ($report->other_category_note)
+                            <span class="badge text-bg-info-subtle text-dark">Usulan: {{ $report->other_category_note }}</span>
+                        @endif
+                    </div>
+                    <p class="mb-2"><i class="fa-solid fa-location-dot me-1 text-danger"></i>{{ $report->location }}</p>
                     <p>{{ $report->description }}</p>
 
-                    @if ($report->petugas && in_array($report->status, ['in_progress', 'completed'], true))
-                        <div class="petugas-card mb-3 bg-light">
-                            <div class="d-flex align-items-center gap-3 min-w-0">
-                                @if ($report->petugas->photo_url)
-                                    <img src="{{ $report->petugas->photo_url }}" alt="Foto {{ $report->petugas->name }}" class="petugas-avatar">
-                                @else
-                                    <div class="petugas-avatar">
-                                        {{ strtoupper(substr($report->petugas->name, 0, 1)) }}
-                                    </div>
-                                @endif
-                                <div class="min-w-0">
-                                    <div class="small text-muted">Petugas Penanggung Jawab</div>
-                                    <div class="fw-bold text-dark">
-                                        {{ $report->petugas->name }}
-                                        <i class="fa-solid fa-circle-check text-primary small" title="Petugas Resmi Kelurahan"></i>
-                                    </div>
-                                    @if ($report->petugas->phone)
-                                        <div class="small text-muted"><i class="fa-solid fa-phone me-1"></i>{{ $report->petugas->phone }}</div>
-                                    @endif
-                                </div>
-                            </div>
+                    @if ($report->executor_name || $report->executor_note)
+                        <div class="alert alert-success small">
+                            <strong>Catatan pengerjaan:</strong>
+                            @if ($report->executor_name)<div>Pelaksana: {{ $report->executor_name }}</div>@endif
+                            @if ($report->executor_note)<div>{{ $report->executor_note }}</div>@endif
                         </div>
                     @endif
 
                     @if ($report->status === 'rejected')
-                        <div class="alert alert-danger">
-                            <strong>Alasan penolakan:</strong><br>{{ $report->rejection_note }}
+                        <div class="alert alert-danger"><strong>Alasan penolakan:</strong><br>{{ $report->rejection_note }}</div>
+                    @endif
+
+                    @if ($report->rating !== null)
+                        <div class="alert alert-light border small">
+                            <strong>Rating Anda:</strong> {{ $report->rating }}/5
+                            @if ($report->review) — "{{ $report->review }}"@endif
                         </div>
                     @endif
 
-                    <div class="row g-3 mb-3">
+                    <div class="row g-3">
                         <div class="col-md-6">
-                            <div class="fw-semibold small mb-1">Foto Bukti Awal</div>
-                            <img src="{{ $modalBeforeSrc }}"
-                                 onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
-                                 class="photo-modal img-fluid rounded"
-                                 alt="Foto sebelum">
+                            <div class="small text-muted mb-1">Foto Sebelum</div>
+                            <img src="{{ $modalBeforeSrc }}" onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
+                                 class="img-fluid rounded" alt="Foto sebelum">
                         </div>
                         @if ($report->photo_after)
                             <div class="col-md-6">
-                                <div class="fw-semibold small mb-1">Foto Bukti Selesai</div>
-                                <img src="{{ $modalAfterSrc }}"
-                                     onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
-                                     class="photo-modal img-fluid rounded"
-                                     alt="Foto sesudah">
+                                <div class="small text-muted mb-1">Foto Sesudah</div>
+                                <img src="{{ $modalAfterSrc }}" onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
+                                     class="img-fluid rounded" alt="Foto sesudah">
                             </div>
                         @endif
                     </div>
-
-                    @if ($report->status === 'completed')
-                        <div class="border rounded p-3 bg-light mb-3">
-                            <div><strong>Eksekutor Lapangan:</strong> {{ $report->executor_name }}</div>
-                            <div><strong>Catatan perbaikan:</strong> {{ $report->executor_note }}</div>
-                        </div>
-
-                        @if ($report->rating === null)
-                            <form action="{{ route('reports.rate', $report) }}" method="POST">
-                                @csrf
-                                <h6 class="fw-bold">Beri Penilaian</h6>
-                                <div class="btn-group mb-3" role="group" aria-label="Rating">
-                                    @for ($i = 1; $i <= 5; $i++)
-                                        <input type="radio" class="btn-check" name="rating" id="rate-{{ $report->id }}-{{ $i }}"
-                                               value="{{ $i }}" autocomplete="off" required>
-                                        <label class="btn btn-outline-warning" for="rate-{{ $report->id }}-{{ $i }}">
-                                            {{ $i }} <i class="fa-solid fa-star"></i>
-                                        </label>
-                                    @endfor
-                                </div>
-                                <div class="mb-3">
-                                    <label class="form-label" for="review-{{ $report->id }}">Ulasan (opsional)</label>
-                                    <textarea id="review-{{ $report->id }}" name="review" rows="3" class="form-control"
-                                              maxlength="1000" placeholder="Bagaimana penanganan laporan Anda?"></textarea>
-                                </div>
-                                <button type="submit" class="btn btn-warning">
-                                    <i class="fa-solid fa-star me-1"></i>Kirim Penilaian
-                                </button>
-                            </form>
-                        @else
-                            <div>
-                                <h6 class="fw-bold">Penilaian Anda</h6>
-                                @include('partials.stars', ['value' => $report->rating])
-                                @if ($report->review)
-                                    <p class="mt-2 mb-0 fst-italic">"{{ $report->review }}"</p>
-                                @endif
-                            </div>
-                        @endif
-                    @endif
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Tutup</button>
@@ -404,6 +348,116 @@
             </div>
         </div>
     </div>
+
+    @if ($report->status === 'completed' && $report->rating === null)
+        <div class="modal fade" id="rate-{{ $report->id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog">
+                <form action="{{ route('reports.rate', $report) }}" method="POST" class="modal-content">
+                    @csrf
+                    <div class="modal-header">
+                        <h5 class="modal-title">Beri Penilaian #{{ $report->id }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mb-3">
+                            <label class="form-label">Rating (1–5)</label>
+                            <select name="rating" class="form-select" required>
+                                <option value="">— Pilih rating —</option>
+                                @for ($i = 5; $i >= 1; $i--)
+                                    <option value="{{ $i }}">{{ $i }} Bintang</option>
+                                @endfor
+                            </select>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ulasan (opsional)</label>
+                            <textarea name="review" rows="3" class="form-control" maxlength="1000"
+                                      placeholder="Bagaimana penanganan petugas?"></textarea>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">Kirim Rating</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    @if (in_array($report->status, ['pending', 'rejected'], true))
+        <div class="modal fade" id="edit-{{ $report->id }}" tabindex="-1" aria-hidden="true">
+            <div class="modal-dialog modal-lg modal-dialog-scrollable">
+                <form action="{{ route('reports.update', $report) }}" method="POST" enctype="multipart/form-data" class="modal-content">
+                    @csrf
+                    @method('PUT')
+                    <div class="modal-header">
+                        <h5 class="modal-title">{{ $report->status === 'rejected' ? 'Ajukan Ulang Laporan' : 'Edit Laporan' }} #{{ $report->id }}</h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    </div>
+                    <div class="modal-body">
+                        @if ($report->status === 'rejected' && $report->rejection_note)
+                            <div class="alert alert-warning small"><strong>Catatan penolakan:</strong> {{ $report->rejection_note }}</div>
+                        @endif
+                        <div class="mb-3">
+                            <label class="form-label">Judul Laporan</label>
+                            <input type="text" name="title" value="{{ old('title', $report->title) }}" class="form-control" maxlength="150" required>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Kategori</label>
+                            <select name="category_id" class="form-select js-edit-category" required>
+                                @foreach ($categories as $category)
+                                    <option value="{{ $category->id }}"
+                                            data-is-other="{{ $category->is_other ? '1' : '0' }}"
+                                            @selected(old('category_id', $report->category_id) == $category->id)>
+                                        {{ $category->name }}
+                                    </option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="mb-3 js-edit-other-wrap {{ $report->category?->is_other ? '' : 'd-none' }}">
+                            <label class="form-label">Usulan Kategori Lainnya</label>
+                            <input type="text" name="other_category_note" value="{{ old('other_category_note', $report->other_category_note) }}"
+                                   class="form-control js-edit-other-note" maxlength="100" placeholder="Contoh: Pohon Tumbang">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Alamat / Lokasi</label>
+                            <input type="text" name="location" value="{{ old('location', $report->location) }}"
+                                   class="form-control js-edit-location" required>
+                            <input type="hidden" name="latitude" value="{{ old('latitude', $report->latitude) }}" class="js-edit-lat">
+                            <input type="hidden" name="longitude" value="{{ old('longitude', $report->longitude) }}" class="js-edit-lng">
+                            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+                                <button type="button" class="btn btn-sm btn-outline-secondary js-edit-geo">
+                                    <i class="fa-solid fa-location-crosshairs me-1"></i>Gunakan lokasi saya
+                                </button>
+                                <small class="text-muted js-edit-geo-status"></small>
+                            </div>
+                            <div class="js-edit-map"></div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Deskripsi</label>
+                            <textarea name="description" rows="3" class="form-control" required>{{ old('description', $report->description) }}</textarea>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Ganti Foto Bukti Awal (opsional)</label>
+                            <input type="file" name="photo_before" accept="image/*" class="form-control js-edit-photo">
+                            <div class="mt-2 js-edit-photo-preview-wrap">
+                                <div class="small text-muted mb-1 js-edit-photo-label">Foto saat ini</div>
+                                <img src="{{ $modalBeforeSrc }}"
+                                     data-original-src="{{ $modalBeforeSrc }}"
+                                     onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
+                                     alt="Preview foto laporan"
+                                     class="rounded-3 border object-fit-cover js-edit-photo-preview"
+                                     style="max-width:260px;max-height:160px;">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                        <button type="submit" class="btn btn-primary">{{ $report->status === 'rejected' ? 'Kirim Banding' : 'Simpan Perubahan' }}</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    @endif
 @endforeach
 @endsection
 
@@ -411,90 +465,325 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script>
     (function () {
+        const catSelect = document.getElementById('category_id');
+        const otherWrap = document.getElementById('other-category-wrap');
+        const otherInput = document.getElementById('other_category_note');
+
+        function syncOtherCategory() {
+            const opt = catSelect?.options[catSelect.selectedIndex];
+            const isOther = opt?.dataset.isOther === '1';
+            otherWrap?.classList.toggle('d-none', !isOther);
+            if (otherInput) otherInput.required = Boolean(isOther);
+        }
+        catSelect?.addEventListener('change', syncOtherCategory);
+        syncOtherCategory();
+
+        const createPhotoInput = document.getElementById('photo_before');
+        const createPreviewWrap = document.getElementById('photo-before-preview-wrap');
+        const createPreviewImg = document.getElementById('photo-before-preview');
+        let createObjectUrl = null;
+
+        createPhotoInput?.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (createObjectUrl) {
+                URL.revokeObjectURL(createObjectUrl);
+                createObjectUrl = null;
+            }
+            if (!file) {
+                createPreviewWrap?.classList.add('d-none');
+                if (createPreviewImg) createPreviewImg.removeAttribute('src');
+                return;
+            }
+            createObjectUrl = URL.createObjectURL(file);
+            if (createPreviewImg) createPreviewImg.src = createObjectUrl;
+            createPreviewWrap?.classList.remove('d-none');
+        });
+
         const latInput = document.getElementById('latitude');
         const lngInput = document.getElementById('longitude');
+        const locationInput = document.getElementById('location');
         const status = document.getElementById('geo-status');
-
-        // Titik awal peta (sekitar Kelurahan Mojosongo, Surakarta).
         const defaultCenter = [-7.5470, 110.8420];
-
         const hasOld = latInput.value !== '' && lngInput.value !== '';
-        const start = hasOld
-            ? [parseFloat(latInput.value), parseFloat(lngInput.value)]
-            : defaultCenter;
+        const start = hasOld ? [parseFloat(latInput.value), parseFloat(lngInput.value)] : defaultCenter;
 
         const map = L.map('report-map').setView(start, hasOld ? 17 : 14);
+        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
 
-        L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-            maxZoom: 19,
-            attribution: '© OpenStreetMap'
-        }).addTo(map);
+        let marker = null, syncingFromMap = false, syncingFromInput = false, geocodeTimer = null, activeController = null;
 
-        let marker = null;
+        function formatAddress(data) {
+            const addr = data?.address || {};
+            const parts = [
+                addr.road || addr.pedestrian || addr.footway || addr.hamlet || '',
+                addr.house_number ? `No. ${addr.house_number}` : '',
+                addr.village || addr.suburb || addr.neighbourhood || '',
+                addr.city || addr.county || addr.regency || '',
+            ].filter(Boolean);
+            return parts.length ? parts.join(', ') : (data?.display_name || '').split(',').slice(0, 3).join(',').trim();
+        }
 
-        function setPoint(lat, lng, pan) {
+        async function reverseGeocode(lat, lng) {
+            if (activeController) activeController.abort();
+            activeController = new AbortController();
+            status.textContent = 'Mencari nama jalan...';
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`, { signal: activeController.signal, headers: { 'Accept-Language': 'id' } });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const formatted = formatAddress(await res.json());
+                if (formatted && locationInput) {
+                    syncingFromMap = true;
+                    locationInput.value = formatted;
+                    queueMicrotask(() => { syncingFromMap = false; });
+                }
+                status.textContent = 'Titik lokasi & alamat tersinkron.';
+            } catch (err) {
+                if (err.name !== 'AbortError') status.textContent = 'Titik tersimpan.';
+            }
+        }
+
+        async function forwardGeocode(query) {
+            if (activeController) activeController.abort();
+            activeController = new AbortController();
+            status.textContent = 'Mencari titik di peta...';
+            try {
+                const q = /surakarta|solo|klaten|mojosongo/i.test(query) ? query : `${query}, Surakarta, Jawa Tengah`;
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&limit=1&q=${encodeURIComponent(q)}`, { signal: activeController.signal, headers: { 'Accept-Language': 'id' } });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const list = await res.json();
+                if (!Array.isArray(list) || !list.length) return;
+                syncingFromInput = true;
+                setPoint(parseFloat(list[0].lat), parseFloat(list[0].lon), true, false);
+                queueMicrotask(() => { syncingFromInput = false; });
+                status.textContent = 'Pin diarahkan ke alamat.';
+            } catch (err) {
+                if (err.name !== 'AbortError') status.textContent = 'Pencarian peta gagal.';
+            }
+        }
+
+        function setPoint(lat, lng, pan, shouldReverse = true) {
             latInput.value = lat.toFixed(8);
             lngInput.value = lng.toFixed(8);
-
             if (!marker) {
                 marker = L.marker([lat, lng], { draggable: true }).addTo(map);
-                marker.on('dragend', function (e) {
-                    const p = e.target.getLatLng();
-                    setPoint(p.lat, p.lng, false);
-                });
+                marker.on('dragend', (e) => setPoint(e.target.getLatLng().lat, e.target.getLatLng().lng, false, true));
             } else {
                 marker.setLatLng([lat, lng]);
             }
-
-            if (pan) {
-                map.setView([lat, lng], Math.max(map.getZoom(), 17));
-            }
-
-            status.textContent = 'Titik lokasi tersimpan.';
+            if (pan) map.setView([lat, lng], Math.max(map.getZoom(), 17));
+            if (shouldReverse) reverseGeocode(lat, lng);
         }
 
-        if (hasOld) {
-            setPoint(start[0], start[1], false);
-        }
+        if (hasOld) setPoint(start[0], start[1], false, false);
+        map.on('click', (e) => setPoint(e.latlng.lat, e.latlng.lng, false, true));
 
-        map.on('click', function (e) {
-            setPoint(e.latlng.lat, e.latlng.lng, false);
+        locationInput?.addEventListener('input', () => {
+            if (syncingFromMap || syncingFromInput) return;
+            clearTimeout(geocodeTimer);
+            const val = locationInput.value.trim();
+            if (val.length < 5) return;
+            geocodeTimer = setTimeout(() => forwardGeocode(val), 700);
         });
 
         document.getElementById('btn-geo').addEventListener('click', function () {
-    const btn = this;
+            const btn = this;
+            if (!navigator.geolocation) return;
+            btn.disabled = true;
+            status.textContent = 'Mencari lokasi...';
+            navigator.geolocation.getCurrentPosition(
+                (pos) => { btn.disabled = false; setPoint(pos.coords.latitude, pos.coords.longitude, true, true); },
+                () => { btn.disabled = false; status.textContent = 'Gagal mengambil lokasi.'; },
+                { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
+            );
+        });
+    })();
 
-    if (!navigator.geolocation) {
-        status.textContent = 'Browser tidak mendukung geolokasi.';
-        return;
-    }
+    (function () {
+        const defaultCenter = [-7.5470, 110.8420];
+        let editMap = null, editMarker = null, activeModal = null;
+        let syncingFromMap = false, syncingFromInput = false, geocodeTimer = null, activeController = null;
 
-    btn.disabled = true;
-    status.textContent = 'Mencari lokasi...';
-
-    navigator.geolocation.getCurrentPosition(
-        function (pos) {
-            btn.disabled = false;
-            setPoint(pos.coords.latitude, pos.coords.longitude, true);
-        },
-        function (err) {
-            btn.disabled = false;
-
-            if (err.code === err.PERMISSION_DENIED) {
-                status.textContent = 'Izin lokasi ditolak. Aktifkan izin lokasi di browser atau klik peta manual.';
-            } else if (err.code === err.TIMEOUT) {
-                status.textContent = 'Waktu pencarian lokasi habis. Coba lagi atau klik peta manual.';
-            } else {
-                status.textContent = 'Gagal mengambil lokasi. Klik peta untuk menandai manual.';
-            }
-        },
-        {
-            enableHighAccuracy: true,
-            timeout: 8000,
-            maximumAge: 10000
+        function formatAddress(data) {
+            const addr = data?.address || {};
+            const parts = [
+                addr.road || addr.pedestrian || addr.footway || addr.hamlet || '',
+                addr.house_number ? `No. ${addr.house_number}` : '',
+                addr.village || addr.suburb || addr.neighbourhood || '',
+                addr.city || addr.county || addr.regency || '',
+            ].filter(Boolean);
+            return parts.length ? parts.join(', ') : (data?.display_name || '').split(',').slice(0, 3).join(',').trim();
         }
-    );
-});
+
+        function getEls(modal) {
+            return {
+                catSelect: modal.querySelector('.js-edit-category'),
+                otherWrap: modal.querySelector('.js-edit-other-wrap'),
+                otherNote: modal.querySelector('.js-edit-other-note'),
+                latInput: modal.querySelector('.js-edit-lat'),
+                lngInput: modal.querySelector('.js-edit-lng'),
+                locInput: modal.querySelector('.js-edit-location'),
+                status: modal.querySelector('.js-edit-geo-status'),
+                mapEl: modal.querySelector('.js-edit-map'),
+                geoBtn: modal.querySelector('.js-edit-geo'),
+                photoInput: modal.querySelector('.js-edit-photo'),
+                photoImg: modal.querySelector('.js-edit-photo-preview'),
+                photoLabel: modal.querySelector('.js-edit-photo-label'),
+            };
+        }
+
+        function syncEditOther(els) {
+            const opt = els.catSelect?.options[els.catSelect.selectedIndex];
+            const isOther = opt?.dataset.isOther === '1';
+            els.otherWrap?.classList.toggle('d-none', !isOther);
+            if (els.otherNote) els.otherNote.required = Boolean(isOther);
+        }
+
+        async function reverseGeocode(lat, lng, els) {
+            if (activeController) activeController.abort();
+            activeController = new AbortController();
+            if (els.status) els.status.textContent = 'Mencari nama jalan...';
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lng)}&zoom=18&addressdetails=1`, {
+                    signal: activeController.signal,
+                    headers: { 'Accept-Language': 'id' }
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const formatted = formatAddress(await res.json());
+                if (formatted && els.locInput) {
+                    syncingFromMap = true;
+                    els.locInput.value = formatted;
+                    queueMicrotask(() => { syncingFromMap = false; });
+                }
+                if (els.status) els.status.textContent = 'Titik lokasi & alamat tersinkron.';
+            } catch (err) {
+                if (err.name !== 'AbortError' && els.status) els.status.textContent = 'Titik tersimpan.';
+            }
+        }
+
+        async function forwardGeocode(query, els) {
+            if (activeController) activeController.abort();
+            activeController = new AbortController();
+            if (els.status) els.status.textContent = 'Mencari titik di peta...';
+            try {
+                const q = /surakarta|solo|klaten|mojosongo/i.test(query) ? query : `${query}, Surakarta, Jawa Tengah`;
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&countrycodes=id&limit=1&q=${encodeURIComponent(q)}`, {
+                    signal: activeController.signal,
+                    headers: { 'Accept-Language': 'id' }
+                });
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                const list = await res.json();
+                if (!Array.isArray(list) || !list.length) return;
+                syncingFromInput = true;
+                setEditPoint(parseFloat(list[0].lat), parseFloat(list[0].lon), true, false, els);
+                queueMicrotask(() => { syncingFromInput = false; });
+                if (els.status) els.status.textContent = 'Pin diarahkan ke alamat.';
+            } catch (err) {
+                if (err.name !== 'AbortError' && els.status) els.status.textContent = 'Pencarian peta gagal.';
+            }
+        }
+
+        function setEditPoint(lat, lng, pan, shouldReverse, els) {
+            if (els.latInput) els.latInput.value = lat.toFixed(8);
+            if (els.lngInput) els.lngInput.value = lng.toFixed(8);
+            if (!editMarker) {
+                editMarker = L.marker([lat, lng], { draggable: true }).addTo(editMap);
+                editMarker.on('dragend', (e) => {
+                    if (!activeModal) return;
+                    setEditPoint(e.target.getLatLng().lat, e.target.getLatLng().lng, false, true, getEls(activeModal));
+                });
+            } else {
+                editMarker.setLatLng([lat, lng]);
+            }
+            if (pan) editMap.setView([lat, lng], Math.max(editMap.getZoom(), 17));
+            if (shouldReverse) reverseGeocode(lat, lng, els);
+        }
+
+        document.querySelectorAll('.modal[id^="edit-"]').forEach((modal) => {
+            const els = getEls(modal);
+            let editObjectUrl = null;
+
+            els.catSelect?.addEventListener('change', () => syncEditOther(els));
+
+            els.photoInput?.addEventListener('change', function () {
+                const file = this.files && this.files[0];
+                if (editObjectUrl) {
+                    URL.revokeObjectURL(editObjectUrl);
+                    editObjectUrl = null;
+                }
+                if (!file) {
+                    if (els.photoImg && els.photoImg.dataset.originalSrc) els.photoImg.src = els.photoImg.dataset.originalSrc;
+                    if (els.photoLabel) els.photoLabel.textContent = 'Foto saat ini';
+                    return;
+                }
+                editObjectUrl = URL.createObjectURL(file);
+                if (els.photoImg) els.photoImg.src = editObjectUrl;
+                if (els.photoLabel) els.photoLabel.textContent = 'Preview foto baru';
+            });
+
+            els.locInput?.addEventListener('input', () => {
+                if (!activeModal || activeModal !== modal || syncingFromMap || syncingFromInput) return;
+                clearTimeout(geocodeTimer);
+                const val = els.locInput.value.trim();
+                if (val.length < 5) return;
+                geocodeTimer = setTimeout(() => forwardGeocode(val, els), 700);
+            });
+
+            els.geoBtn?.addEventListener('click', () => {
+                if (!navigator.geolocation || !activeModal) return;
+                els.geoBtn.disabled = true;
+                if (els.status) els.status.textContent = 'Mencari lokasi...';
+                navigator.geolocation.getCurrentPosition(
+                    (pos) => {
+                        els.geoBtn.disabled = false;
+                        setEditPoint(pos.coords.latitude, pos.coords.longitude, true, true, els);
+                    },
+                    () => {
+                        els.geoBtn.disabled = false;
+                        if (els.status) els.status.textContent = 'Gagal mengambil lokasi.';
+                    },
+                    { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
+                );
+            });
+
+            modal.addEventListener('shown.bs.modal', () => {
+                activeModal = modal;
+                syncEditOther(els);
+                if (!els.mapEl) return;
+
+                if (editMap) {
+                    editMap.remove();
+                    editMap = null;
+                    editMarker = null;
+                }
+
+                const hasCoords = els.latInput?.value !== '' && els.lngInput?.value !== '';
+                const start = hasCoords ? [parseFloat(els.latInput.value), parseFloat(els.lngInput.value)] : defaultCenter;
+
+                editMap = L.map(els.mapEl).setView(start, hasCoords ? 17 : 14);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19,
+                    attribution: '© OpenStreetMap'
+                }).addTo(editMap);
+
+                if (hasCoords) setEditPoint(start[0], start[1], false, false, els);
+
+                editMap.on('click', (e) => {
+                    setEditPoint(e.latlng.lat, e.latlng.lng, false, true, els);
+                });
+
+                setTimeout(() => editMap?.invalidateSize(), 120);
+            });
+
+            modal.addEventListener('hidden.bs.modal', () => {
+                if (editObjectUrl) {
+                    URL.revokeObjectURL(editObjectUrl);
+                    editObjectUrl = null;
+                }
+                if (els.photoInput) els.photoInput.value = '';
+                if (els.photoImg && els.photoImg.dataset.originalSrc) els.photoImg.src = els.photoImg.dataset.originalSrc;
+                if (els.photoLabel) els.photoLabel.textContent = 'Foto saat ini';
+            });
+        });
     })();
 </script>
 @endpush

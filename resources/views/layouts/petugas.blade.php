@@ -174,13 +174,15 @@
             text-overflow: ellipsis;
         }
         .admin-nav .badge {
-            min-width: 2.2rem;
+            min-width: 1.75rem;
+            padding: .25rem .5rem;
             justify-content: center;
             display: inline-flex;
             align-items: center;
             border-radius: 999px;
             font-size: .72rem;
             font-weight: 700;
+            flex-shrink: 0;
         }
         .admin-user {
             margin-top: auto;
@@ -238,6 +240,33 @@
     @stack('styles')
 </head>
 <body>
+    @php
+        $navUser = auth()->user();
+        if (isset($petugasCounts) && is_array($petugasCounts)) {
+            $navCounts = $petugasCounts;
+        } elseif ($navUser && $navUser->category_id) {
+            $navCounts = [
+                'my' => \App\Models\Report::where('category_id', $navUser->category_id)
+                    ->where('status', \App\Models\Report::STATUS_IN_PROGRESS)
+                    ->where('petugas_id', $navUser->id)
+                    ->count(),
+                'queue' => \App\Models\Report::where('category_id', $navUser->category_id)
+                    ->where('status', \App\Models\Report::STATUS_VALIDATED)
+                    ->whereNull('petugas_id')
+                    ->count(),
+                'completed' => \App\Models\Report::where('category_id', $navUser->category_id)
+                    ->where('status', \App\Models\Report::STATUS_COMPLETED)
+                    ->count(),
+            ];
+        } else {
+            $navCounts = ['my' => 0, 'queue' => 0, 'completed' => 0];
+        }
+
+        $myCount = (int) ($navCounts['my'] ?? 0);
+        $queueCount = (int) ($navCounts['queue'] ?? 0);
+        $completedCount = (int) ($navCounts['completed'] ?? 0);
+    @endphp
+
     <div class="admin-shell">
         <aside class="admin-sidebar">
             <div class="brand">
@@ -257,6 +286,9 @@
                                 <i class="fa-solid fa-person-digging" aria-hidden="true"></i>
                                 <span class="nav-text">Tugas Saya</span>
                             </span>
+                            @if ($myCount > 0)
+                                <span class="badge text-bg-primary">{{ $myCount }}</span>
+                            @endif
                         </a>
                     </li>
                     <li>
@@ -267,6 +299,9 @@
                                 <i class="fa-solid fa-inbox" aria-hidden="true"></i>
                                 <span class="nav-text">Antrean Kategori</span>
                             </span>
+                            @if ($queueCount > 0)
+                                <span class="badge text-bg-info">{{ $queueCount }}</span>
+                            @endif
                         </a>
                     </li>
                     <li>
@@ -277,6 +312,9 @@
                                 <i class="fa-solid fa-circle-check" aria-hidden="true"></i>
                                 <span class="nav-text">Riwayat Selesai</span>
                             </span>
+                            @if ($completedCount > 0)
+                                <span class="badge text-bg-success">{{ $completedCount }}</span>
+                            @endif
                         </a>
                     </li>
                     <li>
@@ -293,18 +331,18 @@
 
             <div class="admin-user">
                 @php
-                    $petugasPhotoUrl = auth()->user()?->photo ? url('/media/' . ltrim(auth()->user()->photo, '/')) : null;
+                    $petugasPhotoUrl = $navUser?->photo ? url('/media/' . ltrim($navUser->photo, '/')) : null;
                 @endphp
                 <div class="admin-user-box">
                     <div class="admin-user-avatar">
                         @if ($petugasPhotoUrl)
                             <img src="{{ $petugasPhotoUrl }}" alt="Foto profil">
                         @else
-                            {{ strtoupper(substr(auth()->user()->name ?? 'P', 0, 1)) }}
+                            {{ strtoupper(substr($navUser?->name ?? 'P', 0, 1)) }}
                         @endif
                     </div>
                     <div class="flex-grow-1 min-width-0">
-                        <div class="fw-semibold small text-truncate text-white">{{ auth()->user()->name ?? 'Petugas' }}</div>
+                        <div class="fw-semibold small text-truncate text-white">{{ $navUser?->name ?? 'Petugas' }}</div>
                         <div class="text-white-50 small">Petugas Lapangan</div>
                     </div>
                 </div>

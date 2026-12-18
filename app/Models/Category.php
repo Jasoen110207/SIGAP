@@ -10,6 +10,15 @@ class Category extends Model
     protected $fillable = [
         'name',
         'description',
+        'is_active',
+        'is_other',
+        'is_promoted',
+    ];
+
+    protected $casts = [
+        'is_active' => 'boolean',
+        'is_other' => 'boolean',
+        'is_promoted' => 'boolean',
     ];
 
     /**

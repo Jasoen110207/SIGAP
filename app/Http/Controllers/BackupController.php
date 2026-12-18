@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Services\AuditLogger;
 use App\Services\BackupService;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -40,6 +39,30 @@ class BackupController extends Controller
         );
 
         return back()->with('success', 'Backup berhasil dibuat: ' . $file);
+    }
+
+    public function exportAudit(BackupService $backups): StreamedResponse|RedirectResponse
+    {
+        try {
+            $archive = $backups->exportAuditArchive();
+        } catch (Throwable $e) {
+            return back()->with('error', 'Ekspor arsip audit gagal: ' . $e->getMessage());
+        }
+
+        app(AuditLogger::class)->log(
+            'audit.archived',
+            'audit_log',
+            null,
+            'Arsip audit log diekspor oleh admin.',
+            null,
+            [
+                'file' => $archive['name'],
+                'count' => $archive['count'],
+                'last_hash' => $archive['last_hash'],
+            ]
+        );
+
+        return Storage::disk('local')->download($archive['path'], $archive['name']);
     }
 
     public function download(BackupService $backups, string $file): StreamedResponse|RedirectResponse

@@ -1,3 +1,15 @@
+@php
+    $petugasName = $report->petugas?->name ?? $report->executor_name ?? 'Petugas';
+    $initial = strtoupper(substr($petugasName, 0, 1));
+    $petugasPhotoUrl = $report->petugas_photo_url;
+    $fallbackAvatar = 'data:image/svg+xml;utf8,' . rawurlencode(
+        '<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">'
+        . '<rect width="64" height="64" fill="#0F294A"/>'
+        . '<text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="26" font-weight="700">'
+        . e($initial)
+        . '</text></svg>'
+    );
+@endphp
 <article class="ba">
     <div class="ba-photos">
         <figure class="mb-0">
@@ -23,20 +35,21 @@
 
         <div class="mt-auto pt-2 border-top d-flex align-items-center justify-content-between gap-2">
             <div class="d-flex align-items-center gap-2 min-w-0">
-                @if ($report->petugas?->photo_url)
-                    <img src="{{ $report->petugas->photo_url }}"
-                         alt="Foto {{ $report->petugas->name }}"
+                @if ($petugasPhotoUrl)
+                    <img src="{{ $petugasPhotoUrl }}"
+                         onerror="this.onerror=null;this.src='{{ $fallbackAvatar }}';"
+                         alt="Foto {{ $petugasName }}"
                          class="rounded-circle flex-shrink-0 border"
                          style="width:32px;height:32px;object-fit:cover;">
                 @else
                     <div class="rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center fw-bold text-white"
                          style="width:32px;height:32px;font-size:.78rem;background:#0F294A;">
-                        {{ strtoupper(substr($report->petugas?->name ?? $report->executor_name ?? 'P', 0, 1)) }}
+                        {{ $initial }}
                     </div>
                 @endif
                 <div class="min-w-0">
                     <div class="small fw-bold text-dark text-truncate" style="font-size:.78rem;">
-                        {{ $report->petugas?->name ?? $report->executor_name }}
+                        {{ $petugasName }}
                         <i class="fa-solid fa-circle-check text-primary" style="font-size:.7rem;" title="Petugas Resmi Kelurahan"></i>
                     </div>
                     <div class="text-muted text-truncate" style="font-size:.7rem;">

@@ -107,7 +107,12 @@
                             <img src="{{ $beforeSrc }}" onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';" class="photo-cover" alt="Foto laporan">
                             <div class="card-body">
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
-                                    <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                                        @if ($report->other_category_note)
+                                            <span class="badge text-bg-info-subtle text-dark">Usulan: {{ $report->other_category_note }}</span>
+                                        @endif
+                                    </div>
                                     <span class="badge {{ $slaClass }}">
                                         <i class="fa-regular fa-clock me-1"></i>{{ $report->created_at->locale('id')->diffForHumans() }}
                                     </span>
@@ -120,6 +125,11 @@
                                         <i class="fa-solid fa-map-location-dot me-1"></i>Lihat peta
                                     </a>
                                 @endif
+                                @if ($report->eta_estimated_completion_at)
+                                    <div class="small text-primary mt-1">
+                                        <i class="fa-regular fa-hourglass-half me-1"></i>ETA: {{ $report->eta_estimated_completion_at->timezone('Asia/Jakarta')->format('d M H:i') }} WIB
+                                    </div>
+                                @endif
                                 <p class="small mt-2 mb-1">{{ \Illuminate\Support\Str::limit($report->description, 140) }}</p>
                                 <p class="small text-muted mb-0">Pelapor: {{ $report->user->name }} · {{ $report->created_at->format('d M Y') }}</p>
                             </div>
@@ -130,14 +140,13 @@
                                         data-title="{{ $report->title }}">
                                     <i class="fa-solid fa-flag-checkered me-1"></i>Selesaikan
                                 </button>
-                                <form action="{{ route('reports.release', $report) }}" method="POST"
-                                      onsubmit="return confirm('Kembalikan laporan ini ke admin?');">
-                                    @csrf
-                                    @method('PATCH')
-                                    <button type="submit" class="btn btn-outline-secondary" title="Lepas tugas">
-                                        <i class="fa-solid fa-rotate-left"></i>
-                                    </button>
-                                </form>
+                                <button type="button" class="btn btn-outline-secondary"
+                                        title="Kembalikan / eskalasi ke admin"
+                                        data-bs-toggle="modal" data-bs-target="#releaseModal"
+                                        data-url="{{ route('reports.release', $report) }}"
+                                        data-title="{{ $report->title }}">
+                                    <i class="fa-solid fa-rotate-left"></i>
+                                </button>
                             </div>
                         </div>
                     </div>
@@ -172,7 +181,12 @@
                             <img src="{{ $beforeSrc }}" onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';" class="photo-cover" alt="Foto laporan">
                             <div class="card-body">
                                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-1 mb-2">
-                                    <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                                    <div class="d-flex flex-wrap gap-1">
+                                        <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
+                                        @if ($report->other_category_note)
+                                            <span class="badge text-bg-info-subtle text-dark">Usulan: {{ $report->other_category_note }}</span>
+                                        @endif
+                                    </div>
                                     <span class="badge {{ $slaClass }}">
                                         <i class="fa-regular fa-clock me-1"></i>{{ $report->created_at->locale('id')->diffForHumans() }}
                                     </span>
@@ -268,6 +282,37 @@
         </div>
     </div>
 
+    <div class="modal fade" id="releaseModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog">
+            <form method="POST" class="modal-content">
+                @csrf
+                @method('PATCH')
+                <div class="modal-header">
+                    <h5 class="modal-title"><i class="fa-solid fa-rotate-left text-warning me-1"></i>Kembalikan / Eskalasi ke Admin</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <p class="mb-3">Laporan: <strong class="js-title"></strong></p>
+                    <div class="form-check mb-3">
+                        <input class="form-check-input" type="checkbox" value="1" id="suspected_false" name="suspected_false">
+                        <label class="form-check-label fw-semibold text-danger" for="suspected_false">
+                            Tandai sebagai indikasi laporan palsu / tidak valid
+                        </label>
+                    </div>
+                    <div class="mb-3">
+                        <label for="release_note" class="form-label">Catatan untuk Admin</label>
+                        <textarea id="release_note" name="release_note" rows="3" class="form-control" maxlength="1000"
+                                  placeholder="Contoh: Lokasi tidak ditemukan / foto tidak sesuai kondisi lapangan"></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Batal</button>
+                    <button type="submit" class="btn btn-warning"><i class="fa-solid fa-paper-plane me-1"></i>Kirim ke Admin</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <div class="modal fade" id="completeModal" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog">
             <form method="POST" enctype="multipart/form-data" class="modal-content">
@@ -282,6 +327,10 @@
                         <label for="photo_after" class="form-label">Foto Bukti Selesai <span class="text-danger">*</span></label>
                         <input type="file" id="photo_after" name="photo_after" accept="image/*" class="form-control" required>
                         <div class="form-text">JPG/PNG/WEBP, maksimal 4 MB.</div>
+                        <div class="mt-2 d-none" id="photo-after-preview-wrap">
+                            <img id="photo-after-preview" src="" alt="Preview foto selesai"
+                                 class="rounded-3 border object-fit-cover" style="width:100%;max-height:180px;">
+                        </div>
                     </div>
                     <div class="mb-3">
                         <label for="executor_name" class="form-label">Nama Eksekutor <span class="text-danger">*</span></label>
@@ -339,12 +388,56 @@
         setActiveTab(activeTab);
     });
 
+    const releaseModal = document.getElementById('releaseModal');
+    if (releaseModal) {
+        releaseModal.addEventListener('show.bs.modal', function (event) {
+            const button = event.relatedTarget;
+            releaseModal.querySelector('form').action = button.dataset.url;
+            releaseModal.querySelector('.js-title').textContent = button.dataset.title;
+            const cb = document.getElementById('suspected_false');
+            const note = document.getElementById('release_note');
+            if (cb) cb.checked = false;
+            if (note) note.value = '';
+        });
+    }
+
     const completeModal = document.getElementById('completeModal');
     if (completeModal) {
+        const afterInput = document.getElementById('photo_after');
+        const afterWrap = document.getElementById('photo-after-preview-wrap');
+        const afterImg = document.getElementById('photo-after-preview');
+        let afterUrl = null;
+
+        afterInput?.addEventListener('change', function () {
+            const file = this.files && this.files[0];
+            if (afterUrl) {
+                URL.revokeObjectURL(afterUrl);
+                afterUrl = null;
+            }
+            if (!file) {
+                afterWrap?.classList.add('d-none');
+                if (afterImg) afterImg.removeAttribute('src');
+                return;
+            }
+            afterUrl = URL.createObjectURL(file);
+            if (afterImg) afterImg.src = afterUrl;
+            afterWrap?.classList.remove('d-none');
+        });
+
         completeModal.addEventListener('show.bs.modal', function (event) {
             const button = event.relatedTarget;
             completeModal.querySelector('form').action = button.dataset.url;
             completeModal.querySelector('.js-title').textContent = button.dataset.title;
+        });
+
+        completeModal.addEventListener('hidden.bs.modal', function () {
+            if (afterUrl) {
+                URL.revokeObjectURL(afterUrl);
+                afterUrl = null;
+            }
+            if (afterInput) afterInput.value = '';
+            afterWrap?.classList.add('d-none');
+            if (afterImg) afterImg.removeAttribute('src');
         });
     }
 </script>

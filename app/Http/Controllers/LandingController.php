@@ -37,7 +37,7 @@ class LandingController extends Controller
             'rated_count' => Report::whereNotNull('rating')->count(),
         ];
 
-        $completedReports = Report::with(['category', 'user:id,name'])
+        $completedReports = Report::with(['category', 'user:id,name', 'petugas:id,name,photo'])
             ->where('status', Report::STATUS_COMPLETED)
             ->whereNotNull('photo_after')
             ->latest('updated_at')

@@ -31,11 +31,14 @@ class PetugasController extends Controller
         return view('admin.petugas.index', compact('petugasList'));
     }
 
-    public function create(): View
+    public function create(Request $request): View
     {
+        $selectedCategoryId = $request->integer('category_id') ?: null;
+
         return view('admin.petugas.form', [
             'petugas' => null,
             'categories' => Category::orderBy('name')->get(),
+            'selectedCategoryId' => $selectedCategoryId,
         ]);
     }
 
@@ -81,6 +84,7 @@ class PetugasController extends Controller
         return view('admin.petugas.form', [
             'petugas' => $petugas,
             'categories' => Category::orderBy('name')->get(),
+            'selectedCategoryId' => $petugas->category_id,
         ]);
     }
 

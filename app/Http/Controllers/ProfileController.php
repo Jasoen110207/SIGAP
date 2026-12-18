@@ -9,6 +9,20 @@ use Illuminate\Support\Facades\Storage;
 
 class ProfileController extends Controller
 {
+    private function storageDisk(): string
+    {
+        return config('filesystems.default', 's3');
+    }
+
+    private function normalizePhotoPath(?string $path): ?string
+    {
+        if (! $path) {
+            return null;
+        }
+
+        return preg_replace('#^/?(storage|public)/#', '', ltrim($path, '/'));
+    }
+
     /**
      * Ubah data diri (nama, nomor HP, alamat). Email tidak bisa diubah
      * karena dipakai sebagai identitas login.
@@ -54,11 +68,12 @@ class ProfileController extends Controller
         ]);
 
         $user     = $request->user();
-        $oldPhoto = $user->photo;
-        $path     = $request->file('photo')->store('profile-photos', 'public');
+        $oldPhoto = $this->normalizePhotoPath($user->photo);
+        $diskName = $this->storageDisk();
+        $path     = $request->file('photo')->store('profile-photos', $diskName);
 
-        if ($oldPhoto && Storage::disk('public')->exists($oldPhoto)) {
-            Storage::disk('public')->delete($oldPhoto);
+        if ($oldPhoto && Storage::disk($diskName)->exists($oldPhoto)) {
+            Storage::disk($diskName)->delete($oldPhoto);
         }
 
         $user->photo = $path;
@@ -79,11 +94,12 @@ class ProfileController extends Controller
     public function destroyPhoto(Request $request): RedirectResponse
     {
         $user     = $request->user();
-        $oldPhoto = $user->photo;
+        $oldPhoto = $this->normalizePhotoPath($user->photo);
+        $diskName = $this->storageDisk();
 
         if ($oldPhoto) {
-            if (Storage::disk('public')->exists($oldPhoto)) {
-                Storage::disk('public')->delete($oldPhoto);
+            if (Storage::disk($diskName)->exists($oldPhoto)) {
+                Storage::disk($diskName)->delete($oldPhoto);
             }
 
             $user->photo = null;

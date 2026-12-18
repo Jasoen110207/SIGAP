@@ -11,6 +11,7 @@ use App\Services\SigapMlService;
 use App\Services\WhatsAppService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -20,9 +21,11 @@ use Throwable;
 
 class ReportController extends Controller
 {
-    /**
-     * Mengarahkan tampilan dashboard berdasarkan role user yang login.
-     */
+    private function storageDisk(): string
+    {
+        return config('filesystems.default', 's3');
+    }
+
     public function index(Request $request): View
     {
         return match ($request->user()->role) {
@@ -34,7 +37,13 @@ class ReportController extends Controller
 
     private function wargaDashboard(Request $request): View
     {
-        $categories = Category::orderBy('name')->get();
+        $categories = Category::where(function ($q) {
+            $q->where('is_active', true)->orWhere('is_other', true);
+        })
+            ->orderBy('is_other')
+            ->orderBy('name')
+            ->get();
+
         $selectedStatus = $request->query('status', 'semua');
         $validStatuses = ['semua', 'verifikasi', 'proses', 'selesai', 'ditolak'];
 
@@ -42,7 +51,7 @@ class ReportController extends Controller
             $selectedStatus = 'semua';
         }
 
-        $reportsQuery = Report::with('category')
+        $reportsQuery = Report::with(['category', 'petugas:id,name,photo'])
             ->where('user_id', $request->user()->id);
 
         if ($selectedStatus === 'verifikasi') {
@@ -91,7 +100,7 @@ class ReportController extends Controller
             'avg_rating' => round((float) Report::whereNotNull('rating')->avg('rating'), 1),
         ];
 
-        $pendingReports = Report::with(['user', 'category'])
+        $pendingReports = Report::with(['user', 'category', 'petugas:id,name,photo'])
             ->where('status', Report::STATUS_PENDING)
             ->oldest()
             ->paginate(10);
@@ -113,7 +122,12 @@ class ReportController extends Controller
             ->orderBy('name')
             ->get();
 
-        $latestReviews = Report::with(['user:id,name', 'category'])
+        $promotedCategories = Category::where('is_promoted', true)
+            ->orderBy('is_active')
+            ->orderByDesc('id')
+            ->get();
+
+        $latestReviews = Report::with(['user:id,name', 'category', 'petugas:id,name,photo'])
             ->whereNotNull('rating')
             ->latest('updated_at')
             ->take(5)
@@ -121,7 +135,7 @@ class ReportController extends Controller
 
         $chart = $this->buildChartData($counts, $categoryRecap);
 
-        $mapReports = Report::with(['category:id,name', 'user:id,name'])
+        $mapReports = Report::with(['category:id,name', 'user:id,name', 'petugas:id,name,photo'])
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->latest('id')
@@ -150,6 +164,7 @@ class ReportController extends Controller
             'pendingReports',
             'coveredCategoryIds',
             'categoryRecap',
+            'promotedCategories',
             'latestReviews',
             'chart',
             'mapReports',
@@ -157,12 +172,25 @@ class ReportController extends Controller
         ));
     }
 
-    /**
-     * Halaman daftar laporan lengkap untuk Admin Kelurahan.
-     */
+    public function activateCategory(Category $category): RedirectResponse
+    {
+        $category->update(['is_active' => true]);
+
+        app(AuditLogger::class)->log(
+            'category.activated',
+            'category',
+            $category->id,
+            "Kategori '{$category->name}' diaktifkan oleh admin.",
+            ['is_active' => false],
+            ['is_active' => true]
+        );
+
+        return back()->with('success', "Kategori '{$category->name}' berhasil diaktifkan.");
+    }
+
     public function adminReports(Request $request): View
     {
-        $query = Report::with(['user', 'category', 'petugas'])->latest();
+        $query = Report::with(['user', 'category', 'petugas:id,name,photo'])->latest();
 
         if ($request->filled('status')) {
             $query->where('status', $request->string('status'));
@@ -178,9 +206,6 @@ class ReportController extends Controller
         return view('admin.laporan.index', compact('reports', 'categories'));
     }
 
-    /**
-     * Admin menghapus laporan secara permanen beserta file foto terkait.
-     */
     public function destroy(Report $report): RedirectResponse
     {
         $reportId = $report->id;
@@ -191,17 +216,7 @@ class ReportController extends Controller
             'user_id' => $report->user_id,
         ];
 
-        foreach ([$report->photo_before, $report->photo_after] as $photoPath) {
-            if (! $photoPath) {
-                continue;
-            }
-
-            $cleanPath = preg_replace('#^/?(storage|public)/#', '', ltrim($photoPath, '/'));
-            if (Storage::disk('public')->exists($cleanPath)) {
-                Storage::disk('public')->delete($cleanPath);
-            }
-        }
-
+        $this->deleteReportPhotos($report);
         $report->delete();
 
         app(AuditLogger::class)->log(
@@ -216,12 +231,6 @@ class ReportController extends Controller
         return back()->with('success', 'Laporan #' . $reportId . ' berhasil dihapus.');
     }
 
-    /**
-     * Data untuk grafik dashboard admin:
-     * - laporan per bulan (6 bulan terakhir), dipecah per status
-     * - komposisi status
-     * - laporan per kategori
-     */
     private function buildChartData(Collection $statusCounts, Collection $categoryRecap): array
     {
         $start = now()->startOfMonth()->subMonths(5);
@@ -297,28 +306,28 @@ class ReportController extends Controller
             ]);
         }
 
-        $queueReports = Report::with('user:id,name')
+        $queueReports = Report::with(['user:id,name', 'petugas:id,name,photo'])
             ->where('category_id', $category->id)
             ->where('status', Report::STATUS_VALIDATED)
             ->whereNull('petugas_id')
             ->oldest()
             ->get();
 
-        $myReports = Report::with('user:id,name')
+        $myReports = Report::with(['user:id,name', 'petugas:id,name,photo'])
             ->where('category_id', $category->id)
             ->where('status', Report::STATUS_IN_PROGRESS)
             ->where('petugas_id', $user->id)
             ->oldest()
             ->get();
 
-        $teamReports = Report::with(['user:id,name', 'petugas:id,name'])
+        $teamReports = Report::with(['user:id,name', 'petugas:id,name,photo'])
             ->where('category_id', $category->id)
             ->where('status', Report::STATUS_IN_PROGRESS)
             ->where(fn ($q) => $q->whereNull('petugas_id')->orWhere('petugas_id', '!=', $user->id))
             ->oldest()
             ->get();
 
-        $completedReports = Report::with(['user:id,name', 'petugas:id,name'])
+        $completedReports = Report::with(['user:id,name', 'petugas:id,name,photo'])
             ->where('category_id', $category->id)
             ->where('status', Report::STATUS_COMPLETED)
             ->latest('updated_at')
@@ -340,14 +349,12 @@ class ReportController extends Controller
         ));
     }
 
-    /**
-     * Warga mengirim laporan baru. Kategori dikirim & divalidasi sebagai ID.
-     */
     public function store(Request $request): RedirectResponse
     {
         $data = $request->validate([
             'title' => ['required', 'string', 'max:150'],
             'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'other_category_note' => ['nullable', 'string', 'max:100'],
             'description' => ['required', 'string', 'max:3000'],
             'location' => ['required', 'string', 'max:255'],
             'latitude' => ['nullable', 'numeric', 'between:-90,90'],
@@ -355,7 +362,17 @@ class ReportController extends Controller
             'photo_before' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
         ]);
 
-        $data['photo_before'] = $request->file('photo_before')->store('reports/before', 'public');
+        $selectedCategory = Category::find($data['category_id']);
+        if ($selectedCategory?->is_other && blank($data['other_category_note'] ?? null)) {
+            return back()->withInput()->withErrors([
+                'other_category_note' => 'Tuliskan usulan kategori jika memilih Lainnya.',
+            ]);
+        }
+
+        $data['other_category_note'] = $selectedCategory?->is_other
+            ? trim((string) $data['other_category_note'])
+            : null;
+        $data['photo_before'] = $request->file('photo_before')->store('reports/before', $this->storageDisk());
         $data['user_id'] = $request->user()->id;
         $data['status'] = Report::STATUS_PENDING;
 
@@ -387,6 +404,7 @@ class ReportController extends Controller
             [
                 'title' => $report->title,
                 'category_id' => $report->category_id,
+                'other_category_note' => $report->other_category_note,
                 'location' => $report->location,
             ]
         );
@@ -395,10 +413,91 @@ class ReportController extends Controller
             ->with('success', 'Laporan berhasil dikirim dan menunggu verifikasi admin.');
     }
 
-    /**
-     * Admin memvalidasi atau menolak laporan.
-     * Prediksi ETA dilakukan setelah laporan berhasil divalidasi.
-     */
+    public function update(Request $request, Report $report): RedirectResponse
+    {
+        abort_unless($report->canBeEditedByWarga((int) $request->user()->id), 403);
+
+        $data = $request->validate([
+            'title' => ['required', 'string', 'max:150'],
+            'category_id' => ['required', 'integer', 'exists:categories,id'],
+            'other_category_note' => ['nullable', 'string', 'max:100'],
+            'description' => ['required', 'string', 'max:3000'],
+            'location' => ['required', 'string', 'max:255'],
+            'latitude' => ['nullable', 'numeric', 'between:-90,90'],
+            'longitude' => ['nullable', 'numeric', 'between:-180,180'],
+            'photo_before' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:4096'],
+        ]);
+
+        $selectedCategory = Category::find($data['category_id']);
+        if ($selectedCategory?->is_other && blank($data['other_category_note'] ?? null)) {
+            return back()->withInput()->withErrors([
+                'other_category_note' => 'Tuliskan usulan kategori jika memilih Lainnya.',
+            ]);
+        }
+
+        $wasRejected = $report->status === Report::STATUS_REJECTED;
+        $oldValues = $report->only(['title', 'category_id', 'other_category_note', 'description', 'location', 'status', 'rejection_note']);
+        $diskName = $this->storageDisk();
+
+        if ($request->hasFile('photo_before')) {
+            if ($report->photo_before) {
+                $clean = preg_replace('#^/?(storage|public)/#', '', ltrim($report->photo_before, '/'));
+                if (Storage::disk($diskName)->exists($clean)) {
+                    Storage::disk($diskName)->delete($clean);
+                }
+            }
+            $data['photo_before'] = $request->file('photo_before')->store('reports/before', $diskName);
+        } else {
+            unset($data['photo_before']);
+        }
+
+        $data['other_category_note'] = $selectedCategory?->is_other
+            ? trim((string) $data['other_category_note'])
+            : null;
+        $data['status'] = Report::STATUS_PENDING;
+        $data['rejection_note'] = null;
+
+        $report->update($data);
+
+        app(AuditLogger::class)->log(
+            $wasRejected ? 'report.appealed' : 'report.updated_by_warga',
+            'report',
+            $report->id,
+            $wasRejected ? 'Laporan diperbaiki & diajukan ulang oleh warga.' : 'Laporan diperbarui oleh warga.',
+            $oldValues,
+            $report->only(['title', 'category_id', 'other_category_note', 'description', 'location', 'status'])
+        );
+
+        return back()->with(
+            'success',
+            $wasRejected
+                ? 'Laporan #' . $report->id . ' berhasil diajukan ulang untuk diverifikasi admin.'
+                : 'Laporan #' . $report->id . ' berhasil diperbarui.'
+        );
+    }
+
+    public function destroyByWarga(Request $request, Report $report): RedirectResponse
+    {
+        abort_unless($report->canBeEditedByWarga((int) $request->user()->id), 403);
+
+        $reportId = $report->id;
+        $oldData = $report->only(['title', 'category_id', 'status']);
+
+        $this->deleteReportPhotos($report);
+        $report->delete();
+
+        app(AuditLogger::class)->log(
+            'report.deleted_by_warga',
+            'report',
+            $reportId,
+            'Laporan dihapus oleh warga.',
+            $oldData,
+            null
+        );
+
+        return back()->with('success', 'Laporan #' . $reportId . ' berhasil dihapus.');
+    }
+
     public function verify(Request $request, Report $report): RedirectResponse
     {
         $data = $request->validate([
@@ -414,17 +513,10 @@ class ReportController extends Controller
         ]);
 
         if ($report->status !== Report::STATUS_PENDING) {
-            return back()->with(
-                'error',
-                'Hanya laporan berstatus PENDING yang dapat diverifikasi.'
-            );
+            return back()->with('error', 'Hanya laporan berstatus PENDING yang dapat diverifikasi.');
         }
 
         $report->loadMissing(['category', 'user']);
-
-        // =====================================
-        // ADMIN MENYETUJUI LAPORAN
-        // =====================================
 
         if ($data['action'] === 'validate') {
             $hasPetugas = User::where('role', User::ROLE_PETUGAS)
@@ -443,23 +535,17 @@ class ReportController extends Controller
 
             $oldStatus = $report->status;
 
-            // 1. Ubah status laporan.
             $report->update([
                 'status' => Report::STATUS_VALIDATED,
                 'rejection_note' => null,
             ]);
 
-            // 2. Catat waktu verifikasi.
+            $this->promoteOtherCategoryIfThresholdReached($report, 5);
+
             $verifiedAt = now();
 
-            // =====================================
-            // 3. PREDIKSI MACHINE LEARNING
-            // =====================================
-
             try {
-                Log::info('SIGAP ETA: Memulai prediksi.', [
-                    'report_id' => $report->id,
-                ]);
+                Log::info('SIGAP ETA: Memulai prediksi.', ['report_id' => $report->id]);
 
                 $mlResult = app(SigapMlService::class)->predict([
                     'complaint_type' => $report->category->name,
@@ -483,28 +569,10 @@ class ReportController extends Controller
                     $report->update([
                         'eta_total_hours' => $prediction['total_duration_hours'],
                         'eta_remaining_hours' => $prediction['remaining_hours'],
-                        'eta_estimated_completion_at' => \Illuminate\Support\Carbon::parse(
-                            $prediction['estimated_completion_at']
-                        ),
+                        'eta_estimated_completion_at' => Carbon::parse($prediction['estimated_completion_at']),
                         'eta_model_version' => $mlResult['model_version'] ?? null,
                         'eta_prediction_status' => $mlResult['prediction_status'] ?? 'shadow_only',
                         'eta_predicted_at' => now(),
-                    ]);
-
-                    $report->refresh();
-
-                    Log::info('SIGAP ETA: Prediksi berhasil disimpan.', [
-                        'report_id' => $report->id,
-                        'eta_total_hours' => $report->eta_total_hours,
-                        'eta_remaining_hours' => $report->eta_remaining_hours,
-                        'eta_estimated_completion_at' => $report->eta_estimated_completion_at,
-                        'eta_prediction_status' => $report->eta_prediction_status,
-                        'eta_model_version' => $report->eta_model_version,
-                    ]);
-                } else {
-                    Log::warning('SIGAP ETA: Respons prediksi tidak lengkap.', [
-                        'report_id' => $report->id,
-                        'response' => $mlResult,
                     ]);
                 }
             } catch (Throwable $e) {
@@ -514,15 +582,10 @@ class ReportController extends Controller
                 ]);
             }
 
-            // =====================================
-            // 4. NOTIFIKASI WHATSAPP WARGA
-            // =====================================
-
             $userMessage = "*BangGapp-*\n\n"
                 . "Nomor Laporan: #{$report->id}\n"
                 . "Judul: {$report->title}\n\n"
-                . "Laporan Anda telah *DIVERIFIKASI* "
-                . "dan diteruskan ke petugas lapangan.\n\n"
+                . "Laporan Anda telah *DIVERIFIKASI* dan diteruskan ke petugas lapangan.\n\n"
                 . "Status: *Menunggu Petugas*\n\n";
 
             if ($report->eta_estimated_completion_at) {
@@ -530,28 +593,11 @@ class ReportController extends Controller
                     ->timezone('Asia/Jakarta')
                     ->format('d-m-Y H:i');
 
-                $userMessage .=
-                    "*ESTIMASI PENYELESAIAN (BERDASARKAN MACHINE LEARNING)*\n"
-                    . "Perkiraan selesai: {$estimatedDate} WIB\n\n"
-                    . "_Estimasi ini menggunakan model yang masih di latih"
-                    . "Waktu penyelesaian sebenarnya dapat berbeda._\n\n";
-            } else {
-                $userMessage .=
-                    "Estimasi waktu penyelesaian belum tersedia.\n\n";
+                $userMessage .= "*ESTIMASI PENYELESAIAN (BERDASARKAN MACHINE LEARNING)*\n"
+                    . "Perkiraan selesai: {$estimatedDate} WIB\n\n";
             }
 
-            $userMessage .=
-                "Silakan pantau informasi terbaru dari tim SIGAP.";
-
-            WhatsAppService::sendMessage(
-                $report->user?->phone,
-                $userMessage
-            );
-
-            // =====================================
-            // 5. NOTIFIKASI WHATSAPP PETUGAS
-            // DENGAN ESTIMASI MACHINE LEARNING
-            // =====================================
+            WhatsAppService::sendMessage($report->user?->phone, $userMessage);
 
             $petugasList = User::where('role', User::ROLE_PETUGAS)
                 ->where('category_id', $report->category_id)
@@ -564,36 +610,9 @@ class ReportController extends Controller
                     . "Judul: {$report->title}\n"
                     . "Kategori: {$report->category->name}\n"
                     . "Lokasi: {$report->location}\n\n"
-                    . "Status: *Menunggu Diambil Petugas*\n\n";
-
-                if ($report->eta_estimated_completion_at) {
-                    $estimatedDate = $report->eta_estimated_completion_at
-                        ->timezone('Asia/Jakarta')
-                        ->format('d-m-Y H:i');
-
-                    $petugasMessage .=
-                        "*ESTIMASI PENYELESAIAN (SIMULASI ML)*\n"
-                        . "Perkiraan selesai: {$estimatedDate} WIB\n\n"
-                        . "_Estimasi ini belum divalidasi menggunakan "
-                        . "data historis SIGAP dan bukan jaminan "
-                        . "waktu penyelesaian._\n\n";
-                } else {
-                    $petugasMessage .=
-                        "Estimasi Machine Learning belum tersedia.\n\n";
-                }
-
-                $petugasMessage .=
-                    "Silakan periksa antrean tugas di dashboard SIGAP.";
-
-                WhatsAppService::sendMessage(
-                    $petugas->phone,
-                    $petugasMessage
-                );
+                    . "Status: *Menunggu Diambil Petugas*\n";
+                WhatsAppService::sendMessage($petugas->phone, $petugasMessage);
             }
-
-            // =====================================
-            // 6. AUDIT LOG
-            // =====================================
 
             app(AuditLogger::class)->log(
                 'report.validated',
@@ -606,15 +625,9 @@ class ReportController extends Controller
 
             return back()->with(
                 'success',
-                'Laporan #' . $report->id
-                . ' disetujui dan masuk antrean petugas '
-                . $report->category->name . '.'
+                'Laporan #' . $report->id . ' disetujui dan masuk antrean petugas ' . $report->category->name . '.'
             );
         }
-
-        // =====================================
-        // ADMIN MENOLAK LAPORAN
-        // =====================================
 
         $oldStatus = $report->status;
 
@@ -628,10 +641,7 @@ class ReportController extends Controller
             . "Alasan: {$data['rejection_note']}\n\n"
             . "Silakan periksa detail laporan Anda.";
 
-        WhatsAppService::sendMessage(
-            $report->user?->phone,
-            $rejectMessage
-        );
+        WhatsAppService::sendMessage($report->user?->phone, $rejectMessage);
 
         app(AuditLogger::class)->log(
             'report.rejected',
@@ -639,21 +649,116 @@ class ReportController extends Controller
             $report->id,
             'Laporan ditolak oleh admin.',
             ['status' => $oldStatus],
-            [
-                'status' => $report->status,
-                'rejection_note' => $data['rejection_note'],
-            ]
+            ['status' => $report->status, 'rejection_note' => $data['rejection_note']]
         );
 
-        return back()->with(
-            'success',
-            'Laporan #' . $report->id . ' ditolak (REJECTED).'
-        );
+        return back()->with('success', 'Laporan #' . $report->id . ' ditolak (REJECTED).');
     }
 
-    /**
-     * Petugas mengambil (mengunci) laporan VALIDATED pada kategorinya.
-     */
+    private function normalizeOtherCategoryNote(?string $note): string
+    {
+        $text = mb_strtolower(trim((string) $note));
+        if ($text === '') {
+            return '';
+        }
+
+        $text = preg_replace('/[^\p{L}\p{N}\s]+/u', ' ', $text) ?? $text;
+        $text = preg_replace('/\s+/u', ' ', trim($text)) ?? trim($text);
+
+        $synonyms = [
+            'lampu pju mati' => 'lampu jalan mati',
+            'lampu mati' => 'lampu jalan mati',
+            'pju mati' => 'lampu jalan mati',
+            'sampah menumpuk' => 'tumpukan sampah',
+            'jalan berlubang' => 'jalan rusak',
+            'got mampet' => 'saluran air tersumbat',
+            'selokan mampet' => 'saluran air tersumbat',
+        ];
+
+        return $synonyms[$text] ?? $text;
+    }
+
+    private function promoteOtherCategoryIfThresholdReached(Report $report, int $threshold = 5): void
+    {
+        $rawNote = trim((string) $report->other_category_note);
+        if ($rawNote === '') {
+            return;
+        }
+
+        $targetKey = $this->normalizeOtherCategoryNote($rawNote);
+        if ($targetKey === '') {
+            return;
+        }
+
+        DB::transaction(function () use ($report, $rawNote, $targetKey, $threshold) {
+            $candidates = Report::whereNotNull('other_category_note')
+                ->whereIn('status', [
+                    Report::STATUS_VALIDATED,
+                    Report::STATUS_IN_PROGRESS,
+                    Report::STATUS_COMPLETED,
+                ])
+                ->lockForUpdate()
+                ->get(['id', 'other_category_note']);
+
+            $matchedCount = 0;
+            foreach ($candidates as $candidate) {
+                if ($this->normalizeOtherCategoryNote($candidate->other_category_note) === $targetKey) {
+                    $matchedCount++;
+                }
+            }
+
+            if ($matchedCount < $threshold || ($matchedCount % $threshold) !== 0) {
+                return;
+            }
+
+            $alreadyExists = Category::get(['id', 'name'])->contains(
+                fn (Category $cat): bool => $this->normalizeOtherCategoryNote($cat->name) === $targetKey
+            );
+
+            if ($alreadyExists) {
+                return;
+            }
+
+            $candidateName = mb_convert_case($targetKey, MB_CASE_TITLE, 'UTF-8');
+            $created = Category::create([
+                'name' => $candidateName,
+                'description' => "Usulan otomatis dari {$matchedCount} laporan terverifikasi (contoh: \"{$rawNote}\", menunggu assign petugas).",
+                'is_active' => false,
+                'is_other' => false,
+                'is_promoted' => true,
+            ]);
+
+            app(AuditLogger::class)->log(
+                'category.auto_promoted',
+                'category',
+                $created->id,
+                "Draft kategori '{$candidateName}' dibuat otomatis setelah {$matchedCount} laporan.",
+                null,
+                [
+                    'source_report_id' => $report->id,
+                    'normalized_key' => $targetKey,
+                    'matched_count' => $matchedCount,
+                    'threshold' => $threshold,
+                ]
+            );
+        });
+    }
+
+    private function deleteReportPhotos(Report $report): void
+    {
+        $diskName = $this->storageDisk();
+
+        foreach ([$report->photo_before, $report->photo_after] as $photoPath) {
+            if (! $photoPath) {
+                continue;
+            }
+            $cleanPath = preg_replace('#^/?(storage|public)/#', '', ltrim($photoPath, '/'));
+            if (Storage::disk($diskName)->exists($cleanPath)) {
+                Storage::disk($diskName)->delete($cleanPath);
+            }
+        }
+    }
+
     public function startWork(Request $request, Report $report): RedirectResponse
     {
         $petugas = $request->user();
@@ -671,34 +776,22 @@ class ReportController extends Controller
             return back()->with('error', 'Laporan ini sudah diambil petugas lain atau tidak tersedia.');
         }
 
-        $message = "*SIGAP*\n\nLaporan *{$report->title}* sedang dalam proses pengerjaan oleh petugas *{$petugas->name}*.\n\nStatus saat ini: *Sedang Dikerjakan*.\nMohon menunggu hasil pengerjaan dari tim SIGAP.";
+        $message = "*SIGAP*\n\nLaporan *{$report->title}* sedang dalam proses pengerjaan oleh petugas *{$petugas->name}*.\n\nStatus saat ini: *Sedang Dikerjakan*.";
         WhatsAppService::sendMessage($report->user?->phone, $message);
 
-        $this->sendEmail(
-            $report->user,
-            "Laporan #{$report->id} sedang dikerjakan",
-            "Petugas {$petugas->name} sedang mengerjakan laporan Anda.",
-            [
-                "Judul: {$report->title}",
-                'Status saat ini: Sedang Dikerjakan.',
-            ]
-        );
+        $this->sendEmail($report->user, "Laporan #{$report->id} sedang dikerjakan", "Petugas {$petugas->name} sedang mengerjakan laporan Anda.", [
+            "Judul: {$report->title}",
+            'Status saat ini: Sedang Dikerjakan.',
+        ]);
 
-        app(AuditLogger::class)->log(
-            'report.claimed',
-            'report',
-            $report->id,
-            'Laporan diambil oleh petugas untuk dikerjakan.',
-            null,
-            ['status' => Report::STATUS_IN_PROGRESS, 'petugas_id' => $petugas->id]
-        );
+        app(AuditLogger::class)->log('report.claimed', 'report', $report->id, 'Laporan diambil oleh petugas.', null, [
+            'status' => Report::STATUS_IN_PROGRESS,
+            'petugas_id' => $petugas->id,
+        ]);
 
         return back()->with('success', 'Laporan #' . $report->id . ' kini Anda kerjakan.');
     }
 
-    /**
-     * Petugas melepas laporan miliknya kembali ke admin untuk ditinjau/ditindaklanjuti.
-     */
     public function releaseWork(Request $request, Report $report): RedirectResponse
     {
         $petugas = $request->user();
@@ -706,10 +799,21 @@ class ReportController extends Controller
 
         $data = $request->validate([
             'release_note' => ['nullable', 'string', 'max:1000'],
+            'suspected_false' => ['nullable', 'boolean'],
         ]);
 
         $oldStatus = $report->status;
         $oldPetugas = $report->petugas_id;
+        $isFalseFlag = (bool) ($data['suspected_false'] ?? false);
+
+        $note = trim((string) ($data['release_note'] ?? ''));
+        if ($note === '') {
+            $note = $isFalseFlag
+                ? 'Eskalasi petugas: terindikasi laporan palsu / tidak valid, mohon ditinjau admin.'
+                : 'Dikembalikan oleh petugas untuk ditinjau ulang admin.';
+        } elseif ($isFalseFlag && ! str_contains(mb_strtolower($note), 'palsu')) {
+            $note = '[Indikasi Palsu] ' . $note;
+        }
 
         $released = Report::whereKey($report->id)
             ->where('status', Report::STATUS_IN_PROGRESS)
@@ -717,7 +821,7 @@ class ReportController extends Controller
             ->update([
                 'status' => Report::STATUS_PENDING,
                 'petugas_id' => null,
-                'rejection_note' => $data['release_note'] ?? 'Dikembalikan oleh petugas untuk ditinjau ulang admin.',
+                'rejection_note' => $note,
             ]);
 
         if ($released === 0) {
@@ -726,24 +830,30 @@ class ReportController extends Controller
 
         $report->refresh();
         app(AuditLogger::class)->log(
-            'report.released_to_admin',
+            $isFalseFlag ? 'report.flagged_false_by_petugas' : 'report.released_to_admin',
             'report',
             $report->id,
-            'Laporan dikembalikan oleh petugas ke admin untuk ditinjau.',
-            ['status' => $oldStatus, 'petugas_id' => $oldPetugas],
+            $isFalseFlag ? 'Laporan dieskalasikan sebagai indikasi palsu oleh petugas.' : 'Laporan dikembalikan ke admin.',
+            [
+                'status' => $oldStatus,
+                'petugas_id' => $oldPetugas,
+            ],
             [
                 'status' => $report->status,
                 'petugas_id' => $report->petugas_id,
                 'rejection_note' => $report->rejection_note,
+                'reporter_user_id' => $report->user_id,
             ]
         );
 
-        return back()->with('success', 'Laporan #' . $report->id . ' dikembalikan ke Admin untuk ditinjau.');
+        return back()->with(
+            'success',
+            $isFalseFlag
+                ? 'Laporan #' . $report->id . ' ditandai indikasi palsu dan dikirim ke Admin untuk ditinjau.'
+                : 'Laporan #' . $report->id . ' dikembalikan ke Admin untuk ditinjau.'
+        );
     }
 
-    /**
-     * Petugas yang mengambil laporan menyelesaikannya dengan bukti foto.
-     */
     public function completeWork(Request $request, Report $report): RedirectResponse
     {
         $petugas = $request->user();
@@ -755,49 +865,30 @@ class ReportController extends Controller
             'executor_note' => ['required', 'string', 'max:2000'],
         ]);
 
-        if ($report->status !== Report::STATUS_IN_PROGRESS) {
-            return back()->with('error', 'Hanya laporan berstatus IN_PROGRESS yang dapat diselesaikan.');
-        }
-
-        if ($report->petugas_id !== $petugas->id) {
-            return back()->with('error', 'Laporan ini sedang dikerjakan petugas lain.');
+        if ($report->status !== Report::STATUS_IN_PROGRESS || $report->petugas_id !== $petugas->id) {
+            return back()->with('error', 'Laporan tidak dapat diselesaikan oleh akun ini.');
         }
 
         $report->update([
-            'photo_after' => $request->file('photo_after')->store('reports/after', 'public'),
+            'photo_after' => $request->file('photo_after')->store('reports/after', $this->storageDisk()),
             'executor_name' => $data['executor_name'],
             'executor_note' => $data['executor_note'],
             'status' => Report::STATUS_COMPLETED,
         ]);
 
         $dashboardUrl = route('dashboard');
-        $message = "*SIGAP*\n\nLaporan *{$report->title}* telah *SELESAI* dikerjakan.\n\nSilakan buka dashboard SIGAP untuk melihat bukti foto hasil pengerjaan dan memberikan rating atas pelayanan yang telah diberikan.\n\nLink: *{$dashboardUrl}*";
-        WhatsAppService::sendMessage($report->user?->phone, $message);
+        WhatsAppService::sendMessage($report->user?->phone, "*SIGAP*\n\nLaporan *{$report->title}* telah *SELESAI*.\nLink: *{$dashboardUrl}*");
 
-        $this->sendEmail(
-            $report->user,
-            "Laporan #{$report->id} selesai dikerjakan",
-            'Kabar baik, laporan Anda sudah selesai dikerjakan.',
-            [
-                "Judul: {$report->title}",
-                "Dikerjakan oleh: {$data['executor_name']}",
-                'Silakan buka dashboard untuk melihat foto hasil pekerjaan dan memberi penilaian 1 sampai 5.',
-            ]
-        );
+        $this->sendEmail($report->user, "Laporan #{$report->id} selesai dikerjakan", 'Laporan Anda sudah selesai dikerjakan.', [
+            "Judul: {$report->title}",
+            "Dikerjakan oleh: {$data['executor_name']}",
+        ]);
 
-        app(AuditLogger::class)->log(
-            'report.completed',
-            'report',
-            $report->id,
-            'Laporan selesai dikerjakan petugas.',
-            null,
-            [
-                'status' => Report::STATUS_COMPLETED,
-                'executor_name' => $data['executor_name'],
-                'executor_note' => $data['executor_note'],
-                'petugas_id' => $petugas->id,
-            ]
-        );
+        app(AuditLogger::class)->log('report.completed', 'report', $report->id, 'Laporan selesai dikerjakan.', null, [
+            'status' => Report::STATUS_COMPLETED,
+            'executor_name' => $data['executor_name'],
+            'petugas_id' => $petugas->id,
+        ]);
 
         return back()->with('success', 'Laporan #' . $report->id . ' ditandai selesai.');
     }
@@ -811,9 +902,6 @@ class ReportController extends Controller
         );
     }
 
-    /**
-     * Warga memberi rating & review pada laporan COMPLETED miliknya.
-     */
     public function rate(Request $request, Report $report): RedirectResponse
     {
         abort_unless($report->user_id === $request->user()->id, 403, 'Ini bukan laporan Anda.');
@@ -836,24 +924,14 @@ class ReportController extends Controller
             'review' => $data['review'] ?? null,
         ]);
 
-        app(AuditLogger::class)->log(
-            'report.rated',
-            'report',
-            $report->id,
-            'Warga memberi penilaian pada laporan.',
-            null,
-            ['rating' => $data['rating'], 'review' => $data['review'] ?? null]
-        );
+        app(AuditLogger::class)->log('report.rated', 'report', $report->id, 'Warga memberi penilaian.', null, [
+            'rating' => $data['rating'],
+            'review' => $data['review'] ?? null,
+        ]);
 
         return back()->with('success', 'Terima kasih atas penilaian Anda!');
     }
 
-    /**
-     * Kirim notifikasi email. Kalau gagal (SMTP belum diatur, dsb.), proses utama
-     * tetap jalan dan error dicatat di storage/logs/laravel.log.
-     *
-     * @param  string[]  $lines
-     */
     private function sendEmail(?User $user, string $subject, string $headline, array $lines = []): void
     {
         if (! $user || ! $user->email) {
@@ -861,13 +939,7 @@ class ReportController extends Controller
         }
 
         try {
-            $user->notify(new ReportStatusNotification(
-                $subject,
-                $headline,
-                $lines,
-                'Buka Dashboard',
-                route('dashboard')
-            ));
+            $user->notify(new ReportStatusNotification($subject, $headline, $lines, 'Buka Dashboard', route('dashboard')));
         } catch (Throwable $e) {
             Log::warning('Gagal mengirim email notifikasi: ' . $e->getMessage());
         }

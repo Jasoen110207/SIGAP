@@ -295,6 +295,43 @@
             }
         }
 
+        /* ===== PERBAIKAN TAMPILAN HP =====
+           Tailwind CDN punya utilitas ".collapse { visibility: collapse }" yang bentrok dengan
+           ".collapse" Bootstrap. Akibatnya menu hamburger terbuka tapi isinya tidak terlihat
+           (hanya blok biru kosong). Di bawah ini menu dipaksa terlihat saat dibuka. */
+        .site-header .navbar-collapse.show,
+        .site-header .navbar-collapse.collapsing {
+            visibility: visible !important;
+        }
+
+        @media (max-width: 991.98px) {
+            .site-header {
+                position: fixed !important;
+            }
+
+            /* Menu jadi dropdown yang melayang di bawah header, tidak mendorong isi halaman. */
+            .site-header .navbar-collapse {
+                position: absolute;
+                top: 100%;
+                left: 0;
+                right: 0;
+                margin-top: 0;
+                padding: .5rem 1rem 1rem;
+                max-height: calc(100vh - var(--header-h));
+                overflow-y: auto;
+                border-top: 0;
+                box-shadow: 0 18px 32px rgba(8, 25, 45, 0.30);
+            }
+
+            .site-header .navbar-nav .nav-item:last-child {
+                padding-top: .35rem;
+            }
+
+            .site-header .navbar-nav .nav-item:last-child a {
+                width: 100%;
+            }
+        }
+
         .app-auth-header {
             position: sticky;
             top: 0;

@@ -81,7 +81,7 @@ class DataCleanupController extends Controller
                         $path = $report->{$column};
 
                         if ($path && ! Str::startsWith($path, ['http://', 'https://', '/'])) {
-                            Storage::disk('public')->delete($path);
+                            Storage::disk('s3')->delete($path);
                         }
                     }
 

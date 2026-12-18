@@ -236,9 +236,7 @@
             </thead>
             <tbody>
                 @forelse ($pendingReports as $report)
-                    @php
-                        $beforeSrc = $report->photo_before_url ?: $fallbackPhoto;
-                    @endphp
+                    @php $beforeSrc = $report->photo_before_url ?: $fallbackPhoto; @endphp
                     <tr>
                         <td class="report-photo-cell">
                             <a href="{{ $beforeSrc }}" target="_blank" rel="noopener" class="report-thumb-link">
@@ -254,6 +252,9 @@
                                 <div class="d-flex flex-wrap gap-1">
                                     <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
                                     <span class="badge text-bg-secondary">{{ $report->category->name }}</span>
+                                    @if ($report->other_category_note)
+                                        <span class="badge text-bg-info-subtle text-dark">Usulan: {{ $report->other_category_note }}</span>
+                                    @endif
                                     @php
                                         $adminHoursAge = $report->created_at->diffInHours(now());
                                         $adminSlaClass = $adminHoursAge >= 48 ? 'text-bg-danger' : ($adminHoursAge >= 24 ? 'text-bg-warning' : 'text-bg-light border text-secondary');
@@ -404,6 +405,65 @@
     </div>
 </div>
 
+{{-- Usulan Kategori Otomatis --}}
+<div class="card stat-card mt-4">
+    <div class="card-header bg-white fw-bold">
+        <i class="fa-solid fa-wand-magic-sparkles me-1 text-primary"></i>Usulan Kategori Otomatis (dari "Lainnya")
+    </div>
+    <div class="table-responsive">
+        <table class="table align-middle mb-0">
+            <thead class="table-light">
+                <tr>
+                    <th>Nama Usulan</th>
+                    <th>Keterangan</th>
+                    <th class="text-center">Status</th>
+                    <th class="text-end">Aksi</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($promotedCategories as $promo)
+                    <tr>
+                        <td class="fw-semibold">{{ $promo->name }}</td>
+                        <td class="small text-muted">{{ $promo->description }}</td>
+                        <td class="text-center">
+                            <span class="badge {{ $promo->is_active ? 'text-bg-success' : 'text-bg-warning' }}">
+                                {{ $promo->is_active ? 'Aktif' : 'Draft (Assign Petugas)' }}
+                            </span>
+                        </td>
+                        <td class="text-end text-nowrap">
+                            @if (! $promo->is_active)
+                                <form action="{{ route('admin.categories.activate', $promo) }}" method="POST" class="d-inline">
+                                    @csrf
+                                    @method('PATCH')
+                                    <button type="submit" class="btn btn-sm btn-outline-success">Aktifkan</button>
+                                </form>
+                            @else
+                                <span class="text-muted small me-1">Aktif</span>
+                            @endif
+
+                            @if (\Illuminate\Support\Facades\Route::has('admin.petugas.create'))
+                                <a href="{{ route('admin.petugas.create', ['category_id' => $promo->id]) }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="fa-solid fa-user-plus me-1"></i>Assign Petugas
+                                </a>
+                            @elseif (\Illuminate\Support\Facades\Route::has('admin.petugas.index'))
+                                <a href="{{ route('admin.petugas.index') }}"
+                                   class="btn btn-sm btn-outline-primary">
+                                    <i class="fa-solid fa-users-gear me-1"></i>Kelola Petugas
+                                </a>
+                            @endif
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="4" class="text-center text-muted py-4">Belum ada kategori yang dipromosikan otomatis.</td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+</div>
+
 {{-- Modal Peta Lokasi --}}
 <div class="modal fade" id="mapModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-lg">
@@ -465,6 +525,16 @@
             </div>
             <div class="modal-body">
                 <p>Tolak laporan <strong class="js-title"></strong>?</p>
+                <div class="d-flex flex-wrap gap-1 mb-2">
+                    <button type="button" class="btn btn-sm btn-outline-secondary js-reject-chip"
+                            data-reason="Laporan duplikat dengan aduan yang sudah masuk.">Duplikat</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary js-reject-chip"
+                            data-reason="Foto bukti buram atau tidak menunjukkan kondisi lokasi dengan jelas.">Foto buram</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary js-reject-chip"
+                            data-reason="Lokasi aduan berada di luar wilayah administrasi kelurahan.">Di luar wilayah</button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary js-reject-chip"
+                            data-reason="Indikasi laporan tidak valid / palsu setelah pemeriksaan awal.">Indikasi palsu</button>
+                </div>
                 <label for="rejection_note" class="form-label">Alasan penolakan <span class="text-danger">*</span></label>
                 <textarea id="rejection_note" name="rejection_note" rows="3" class="form-control" maxlength="1000"
                           placeholder="Contoh: Laporan duplikat / di luar wilayah kelurahan" required></textarea>
@@ -482,7 +552,6 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
 <script>
-    // ===== Peta Sebaran Aduan Wilayah =====
     (function () {
         const allPoints = JSON.parse(document.getElementById('dashboard-json-data').dataset.mapReports);
         const defaultCenter = [-7.5470, 110.8420];
@@ -512,24 +581,19 @@
 
         function renderMarkers(filterValue) {
             markerLayer.clearLayers();
-
             const filtered = allPoints.filter(p => {
                 if (filterValue === 'all') return true;
                 if (filterValue === 'processing') return p.status === 'validated' || p.status === 'in_progress';
                 return p.status === filterValue;
             });
 
-            if (countBadge) {
-                countBadge.textContent = filtered.length + ' titik';
-            }
-
+            if (countBadge) countBadge.textContent = filtered.length + ' titik';
             const bounds = [];
 
             filtered.forEach(p => {
-                const color = statusColor(p.status);
                 const marker = L.circleMarker([p.lat, p.lng], {
                     radius: 9,
-                    fillColor: color,
+                    fillColor: statusColor(p.status),
                     color: '#ffffff',
                     weight: 2.5,
                     opacity: 1,
@@ -551,7 +615,6 @@
                         </a>
                     </div>
                 `;
-
                 marker.bindPopup(popupHtml);
                 marker.addTo(markerLayer);
                 bounds.push([p.lat, p.lng]);
@@ -565,98 +628,74 @@
         }
 
         renderMarkers('all');
-
-        filterSelect?.addEventListener('change', function () {
-            renderMarkers(this.value);
-        });
+        filterSelect?.addEventListener('change', function () { renderMarkers(this.value); });
     })();
 
-    // ===== Cetak 1 Laporan Spesifik (dengan pencarian) =====
     document.getElementById('btn-print-single')?.addEventListener('click', function () {
         const inputVal = document.getElementById('single-report-input')?.value.trim();
         if (!inputVal) {
             alert('Silakan cari dan pilih laporan yang ingin dicetak terlebih dahulu.');
             return;
         }
-
         const options = Array.from(document.querySelectorAll('#single-report-list option'));
         const matched = options.find(opt => opt.value === inputVal)
             || options.find(opt => opt.value.toLowerCase().includes(inputVal.toLowerCase()));
-
         if (!matched) {
             alert('Laporan tidak ditemukan. Pilih dari daftar yang muncul saat mengetik.');
             return;
         }
-
         window.open(matched.dataset.url, '_blank', 'noopener');
     });
 
-    // ===== Modal Terima / Tolak =====
     document.querySelectorAll('.js-action-modal').forEach(function (modal) {
         modal.addEventListener('show.bs.modal', function (event) {
             const button = event.relatedTarget;
             modal.querySelector('form').action = button.dataset.url;
             modal.querySelector('.js-title').textContent = button.dataset.title;
             const category = modal.querySelector('.js-category');
-            if (category) {
-                category.textContent = button.dataset.category || '';
-            }
+            if (category) category.textContent = button.dataset.category || '';
+            const note = modal.querySelector('#rejection_note');
+            if (note) note.value = '';
         });
     });
 
-    // ===== Modal Peta =====
+    document.querySelectorAll('#rejectModal .js-reject-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+            const note = document.getElementById('rejection_note');
+            if (!note) return;
+            note.value = this.dataset.reason || '';
+            note.focus();
+        });
+    });
+
     (function () {
         const mapModal = document.getElementById('mapModal');
-        let map = null;
-        let marker = null;
-        let current = null;
+        let map = null, marker = null, current = null;
 
         mapModal.addEventListener('show.bs.modal', function (event) {
             const b = event.relatedTarget;
-            current = {
-                lat: parseFloat(b.dataset.lat),
-                lng: parseFloat(b.dataset.lng),
-            };
+            current = { lat: parseFloat(b.dataset.lat), lng: parseFloat(b.dataset.lng) };
             mapModal.querySelector('.js-map-title').textContent = b.dataset.title || '';
             mapModal.querySelector('.js-map-location').textContent = b.dataset.location || '';
-            mapModal.querySelector('.js-map-gmaps').href =
-                'https://www.google.com/maps?q=' + current.lat + ',' + current.lng;
+            mapModal.querySelector('.js-map-gmaps').href = 'https://www.google.com/maps?q=' + current.lat + ',' + current.lng;
         });
 
         mapModal.addEventListener('shown.bs.modal', function () {
             if (!current) return;
-
             if (!map) {
                 map = L.map('admin-map');
-                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                    maxZoom: 19,
-                    attribution: '© OpenStreetMap'
-                }).addTo(map);
+                L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
             }
-
             map.setView([current.lat, current.lng], 17);
-
-            if (marker) {
-                marker.setLatLng([current.lat, current.lng]);
-            } else {
-                marker = L.marker([current.lat, current.lng]).addTo(map);
-            }
-
+            if (marker) marker.setLatLng([current.lat, current.lng]);
+            else marker = L.marker([current.lat, current.lng]).addTo(map);
             map.invalidateSize();
         });
     })();
 
-    // ===== Grafik =====
     (function () {
         const chart = JSON.parse(document.getElementById('dashboard-json-data').dataset.chart);
-
-        const colors = {
-            completed: '#198754',
-            processing: '#0d6efd',
-            pending: '#f59e0b',
-            rejected: '#dc3545'
-        };
-
+        const colors = { completed: '#198754', processing: '#0d6efd', pending: '#f59e0b', rejected: '#dc3545' };
         Chart.defaults.font.family = "'Plus Jakarta Sans', 'Public Sans', system-ui, sans-serif";
 
         new Chart(document.getElementById('chartMonthly'), {
@@ -673,10 +712,7 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                scales: {
-                    x: { stacked: true },
-                    y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } }
-                },
+                scales: { x: { stacked: true }, y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } } },
                 plugins: { legend: { position: 'bottom' } }
             }
         });
@@ -685,16 +721,9 @@
             type: 'doughnut',
             data: {
                 labels: ['Menunggu', 'Diproses', 'Selesai', 'Ditolak'],
-                datasets: [{
-                    data: chart.status,
-                    backgroundColor: [colors.pending, colors.processing, colors.completed, colors.rejected]
-                }]
+                datasets: [{ data: chart.status, backgroundColor: [colors.pending, colors.processing, colors.completed, colors.rejected] }]
             },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                plugins: { legend: { position: 'bottom' } }
-            }
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
         });
 
         new Chart(document.getElementById('chartCategory'), {

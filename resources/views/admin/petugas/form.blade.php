@@ -3,6 +3,13 @@
 @section('title', $petugas ? 'Edit Petugas' : 'Tambah Petugas')
 
 @section('content')
+@php
+    $initialCategoryId = old(
+        'category_id',
+        $petugas?->category_id ?? ($selectedCategoryId ?? request('category_id'))
+    );
+@endphp
+
 <div class="row justify-content-center">
     <div class="col-md-8 col-lg-6">
         <div class="card stat-card">
@@ -48,7 +55,7 @@
                             <option value="">— Pilih kategori —</option>
                             @foreach ($categories as $category)
                                 <option value="{{ $category->id }}"
-                                    @selected(old('category_id', $petugas?->category_id) == $category->id)>
+                                    @selected((string) $initialCategoryId === (string) $category->id)>
                                     {{ $category->name }}
                                 </option>
                             @endforeach
