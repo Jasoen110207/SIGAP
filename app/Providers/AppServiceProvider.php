@@ -22,11 +22,16 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         if (is_dir('/data')) {
-    config([
-        'filesystems.default' => 'public',
-        'filesystems.disks.public.root' => '/data',
-    ]);
-}
+            config([
+                'filesystems.default' => 'public',
+                'filesystems.disks.public.root' => '/data',
+            ]);
+        }
+
         Paginator::useBootstrapFive();
+
+        if (config('app.locale') !== 'id') {
+            app()->setLocale('id');
+        }
     }
 }
