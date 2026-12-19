@@ -33,6 +33,7 @@
             --sidebar-accent: #fbbf24;
         }
         *, *::before, *::after { box-sizing: border-box; }
+        html, body { max-width: 100%; overflow-x: clip; }
         body {
             margin: 0;
             background-color: var(--bg);
@@ -51,8 +52,11 @@
         }
         .admin-shell {
             min-height: 100vh;
+            width: 100%;
+            max-width: 100%;
             display: flex;
             background: var(--bg);
+            overflow-x: clip;
         }
         .admin-sidebar {
             width: 264px;
@@ -173,6 +177,8 @@
             position: relative;
             flex: 1;
             min-width: 0;
+            max-width: 100%;
+            overflow-x: clip;
             padding: 1.5rem 2rem 2.25rem;
             background-color: #f4f7fb;
             background-image:
@@ -263,6 +269,30 @@
             flex: 1;
             min-width: 0;
             letter-spacing: 0.02em;
+        }
+        /* Pagination mobile fix */
+        .pagination {
+            flex-wrap: wrap;
+            gap: .25rem;
+            margin-bottom: 0;
+        }
+        @media (max-width: 575.98px) {
+            nav[aria-label="Pagination Navigation"] .d-sm-none {
+                display: flex !important;
+                width: 100%;
+                gap: .5rem;
+            }
+            nav[aria-label="Pagination Navigation"] .d-sm-none .page-link {
+                flex: 1 1 0;
+                min-width: 0;
+                border-radius: .5rem !important;
+                padding: .45rem .65rem;
+                font-size: .82rem;
+                text-align: center;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
         }
         @media (max-width: 991.98px) {
             .admin-shell { flex-direction: column; }

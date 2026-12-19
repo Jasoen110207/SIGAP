@@ -33,6 +33,7 @@
             --sidebar-accent: #fbbf24;
         }
         *, *::before, *::after { box-sizing: border-box; }
+        html, body { max-width: 100%; overflow-x: clip; }
         body {
             margin: 0;
             background-color: var(--bg);
@@ -51,8 +52,11 @@
         }
         .admin-shell {
             min-height: 100vh;
+            width: 100%;
+            max-width: 100%;
             display: flex;
             background: var(--bg);
+            overflow-x: clip;
         }
         .admin-sidebar {
             width: 264px;
@@ -103,9 +107,7 @@
             width: 100%;
             overflow: hidden;
         }
-        .admin-nav li {
-            width: 100%;
-        }
+        .admin-nav li { width: 100%; }
         .admin-nav a {
             display: flex;
             align-items: center;
@@ -174,6 +176,8 @@
             position: relative;
             flex: 1;
             min-width: 0;
+            max-width: 100%;
+            overflow-x: clip;
             padding: 1.5rem 2rem 2.25rem;
             background-color: #f4f7fb;
             background-image:
@@ -247,9 +251,7 @@
             vertical-align: top;
             white-space: normal;
         }
-        .report-photo-cell {
-            width: 110px;
-        }
+        .report-photo-cell { width: 110px; }
         .report-thumb-link {
             display: inline-flex;
             width: 84px;
@@ -280,6 +282,32 @@
             font-size: .875rem;
             line-height: 1.5;
         }
+        /* Pagination mobile fix */
+        .pagination {
+            flex-wrap: wrap;
+            gap: .25rem;
+            margin-bottom: 0;
+        }
+        @media (max-width: 575.98px) {
+            nav[aria-label="Pagination Navigation"] .d-sm-none {
+                display: flex !important;
+                width: 100%;
+                gap: .5rem;
+            }
+            nav[aria-label="Pagination Navigation"] .d-sm-none .page-link {
+                flex: 1 1 0;
+                min-width: 0;
+                border-radius: .5rem !important;
+                padding: .45rem .65rem;
+                font-size: .82rem;
+                text-align: center;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
+            .report-photo-cell { width: 82px; }
+            .report-thumb-link { width: 72px; height: 72px; }
+        }
         @media (max-width: 991.98px) {
             .admin-shell { flex-direction: column; }
             .admin-sidebar {
@@ -289,15 +317,6 @@
             }
             .admin-content { padding: 1rem; }
             .admin-topbar { flex-direction: column; align-items: flex-start; gap: .5rem; }
-        }
-        @media (max-width: 575.98px) {
-            .report-photo-cell {
-                width: 82px;
-            }
-            .report-thumb-link {
-                width: 72px;
-                height: 72px;
-            }
         }
     </style>
     @stack('styles')

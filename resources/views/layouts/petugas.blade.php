@@ -32,7 +32,8 @@
             --sidebar-text-strong: #ffffff;
             --sidebar-accent: #fbbf24;
         }
-        * { box-sizing: border-box; }
+        *, *::before, *::after { box-sizing: border-box; }
+        html, body { max-width: 100%; overflow-x: clip; }
         body {
             margin: 0;
             background: var(--bg);
@@ -51,8 +52,11 @@
         }
         .admin-shell {
             min-height: 100vh;
+            width: 100%;
+            max-width: 100%;
             display: flex;
             background: var(--bg);
+            overflow-x: clip;
         }
         .admin-sidebar {
             width: 260px;
@@ -84,13 +88,6 @@
             object-fit: contain;
             filter: drop-shadow(0 6px 20px rgba(15, 23, 42, 0.22));
         }
-        .brand-name {
-            font-weight: 800;
-            letter-spacing: -.03em;
-            color: var(--ink);
-            font-size: 1.5rem;
-            line-height: 1.1;
-        }
         .nav-group { padding: 1rem .75rem; }
         .nav-label {
             color: var(--sidebar-text-soft);
@@ -109,9 +106,7 @@
             gap: .35rem;
             width: 100%;
         }
-        .admin-nav li {
-            width: 100%;
-        }
+        .admin-nav li { width: 100%; }
         .admin-nav .nav-button,
         .admin-nav .nav-link-item {
             width: 100%;
@@ -220,12 +215,38 @@
         .admin-content {
             flex: 1;
             min-width: 0;
+            max-width: 100%;
+            overflow-x: clip;
             padding: 1.5rem 2rem 2rem;
         }
         .stat-card {
             border: 1px solid var(--line);
             border-radius: 16px;
             box-shadow: var(--shadow);
+        }
+        /* Pagination mobile fix */
+        .pagination {
+            flex-wrap: wrap;
+            gap: .25rem;
+            margin-bottom: 0;
+        }
+        @media (max-width: 575.98px) {
+            nav[aria-label="Pagination Navigation"] .d-sm-none {
+                display: flex !important;
+                width: 100%;
+                gap: .5rem;
+            }
+            nav[aria-label="Pagination Navigation"] .d-sm-none .page-link {
+                flex: 1 1 0;
+                min-width: 0;
+                border-radius: .5rem !important;
+                padding: .45rem .65rem;
+                font-size: .82rem;
+                text-align: center;
+                white-space: nowrap;
+                overflow: hidden;
+                text-overflow: ellipsis;
+            }
         }
         @media (max-width: 991.98px) {
             .admin-shell { flex-direction: column; }
