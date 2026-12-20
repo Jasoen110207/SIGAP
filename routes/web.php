@@ -13,6 +13,7 @@ use App\Http\Controllers\ReportExportController;
 use App\Http\Controllers\RoleLoginController;
 use App\Http\Controllers\WargaModerationController;
 use App\Http\Middleware\EnsureUserIsActive;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
@@ -38,6 +39,13 @@ Route::middleware('guest')->group(function () {
     Route::post('/register', [AuthController::class, 'register'])->name('register.store');
 });
 
+// Cegah 405 saat /logout dibuka langsung via GET (tidak melakukan logout)
+Route::get('/logout', function () {
+    return Auth::check()
+        ? redirect()->route('dashboard')
+        : redirect()->route('login');
+});
+
 Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     Route::post('/logout', [AuthController::class, 'logout'])->name('logout');
     Route::get('/change-password', [AuthController::class, 'showChangePassword'])->name('password.change');
@@ -49,7 +57,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     Route::get('/reports/{report}', fn () => redirect()->route('dashboard'));
 
     // Warga
-    Route::middleware(['auth', 'role:user'])->group(function () {
+    Route::middleware('role:user')->group(function () {
         Route::get('/warga/profil', function () {
             return view('dashboard.warga-profil');
         })->name('warga.profile');
@@ -67,7 +75,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     });
 
     // Admin Kelurahan
-    Route::middleware(['auth', 'role:admin'])->group(function () {
+    Route::middleware('role:admin')->group(function () {
         Route::patch('/reports/{report}/verify', [ReportController::class, 'verify'])->name('reports.verify');
 
         Route::prefix('admin')->name('admin.')->group(function () {
@@ -114,7 +122,7 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
     });
 
     // Petugas Lapangan
-    Route::middleware(['auth', 'role:petugas'])->group(function () {
+    Route::middleware('role:petugas')->group(function () {
         Route::patch('/reports/{report}/start', [ReportController::class, 'startWork'])->name('reports.start');
         Route::patch('/reports/{report}/release', [ReportController::class, 'releaseWork'])->name('reports.release');
         Route::post('/reports/{report}/complete', [ReportController::class, 'completeWork'])->name('reports.complete');

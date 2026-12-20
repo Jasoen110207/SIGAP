@@ -7,12 +7,32 @@
 <style>
     #report-map { height: 250px; border-radius: .75rem; border: 1px solid #dfe6ee; margin-top: .75rem; z-index: 0; }
     .js-edit-map { height: 220px; border-radius: .75rem; border: 1px solid #dfe6ee; margin-top: .75rem; z-index: 0; }
-    .petugas-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: .7rem .9rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; }
+    .petugas-card { background: #ffffff; border: 1px solid #e2e8f0; border-radius: .75rem; padding: .7rem .9rem; display: flex; align-items: center; justify-content: space-between; gap: .75rem; flex-wrap: wrap; max-width: 100%; }
     .petugas-avatar { width: 44px; height: 44px; border-radius: 50%; object-fit: cover; flex-shrink: 0; border: 2px solid #0F294A; background: #0F294A; color: #fff; display: grid; place-items: center; font-weight: 700; font-size: 1rem; }
     .sigap-navy-header { background-color: #0F294A !important; color: #ffffff !important; border-top: 4px solid #1E3A5F; }
     .sigap-navy-btn { background-color: #0F294A !important; border-color: #0F294A !important; color: #ffffff !important; }
     .sigap-navy-btn:hover { background-color: #1E3A5F !important; border-color: #1E3A5F !important; color: #ffffff !important; }
     .sigap-form-card { border: 1px solid #cbd5e1 !important; border-top: 4px solid #0F294A !important; }
+
+    /* Layout header kartu laporan: aman di mobile & laptop */
+    .sigap-report-card { overflow-x: clip; max-width: 100%; }
+    .sigap-report-head { display: flex; flex-direction: column; gap: .85rem; width: 100%; min-width: 0; }
+    .sigap-report-info { display: flex; gap: .85rem; align-items: flex-start; min-width: 0; flex: 1 1 auto; }
+    .sigap-report-text { min-width: 0; flex: 1 1 auto; }
+    .sigap-report-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .5rem; width: 100%; flex-shrink: 0; }
+    .sigap-report-btns { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .4rem; }
+    @media (min-width: 768px) {
+        .sigap-report-head { flex-direction: row; align-items: flex-start; justify-content: space-between; gap: 1rem; }
+        .sigap-report-actions { flex-direction: column; align-items: flex-end; justify-content: flex-start; width: auto; max-width: 240px; }
+    }
+
+    .sigap-step-row { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem; font-size: .75rem; width: 100%; }
+    .sigap-step-row span { min-width: 0; overflow-wrap: anywhere; text-align: center; }
+    .sigap-pagination-wrap .pagination { flex-wrap: wrap; gap: .35rem; margin-bottom: 0; }
+    @media (max-width: 575.98px) {
+        .sigap-pagination-wrap nav[aria-label="Pagination Navigation"] .d-sm-none { display: flex !important; width: 100%; gap: .5rem; }
+        .sigap-pagination-wrap nav[aria-label="Pagination Navigation"] .d-sm-none .page-link { flex: 1 1 0; min-width: 0; border-radius: .5rem !important; padding: .45rem .6rem; font-size: .82rem; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    }
 </style>
 @endpush
 
@@ -138,7 +158,7 @@
                 <i class="fa-solid fa-list-check me-2" style="color:#0F294A;"></i>Laporanku
             </div>
 
-            <div class="px-4 pt-3 pb-3">
+            <div class="px-3 px-sm-4 pt-3 pb-3">
                 <div class="d-flex flex-wrap gap-2">
                     @foreach ($statusTabs as $value => $label)
                         @php
@@ -154,7 +174,7 @@
                 </div>
             </div>
 
-            <div class="px-4 pb-4">
+            <div class="px-3 px-sm-4 pb-4">
                 <div class="d-flex flex-column gap-4">
                     @forelse ($reports as $report)
                         @php
@@ -176,14 +196,14 @@
                             $initialFallbackSvg = 'data:image/svg+xml;utf8,' . rawurlencode('<svg xmlns="http://www.w3.org/2000/svg" width="88" height="88" viewBox="0 0 88 88"><rect width="88" height="88" fill="#0F294A"/><text x="50%" y="54%" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="34" font-weight="700">' . e($initial) . '</text></svg>');
                         @endphp
 
-                        <div class="card border-0 shadow-sm rounded-3 p-3 bg-light-subtle">
-                            <div class="d-flex flex-column flex-sm-row gap-3 align-items-start justify-content-between">
-                                <div class="d-flex gap-3 align-items-start flex-grow-1 min-w-0 w-100">
+                        <div class="card border-0 shadow-sm rounded-3 p-3 bg-light-subtle sigap-report-card">
+                            <div class="sigap-report-head">
+                                <div class="sigap-report-info">
                                     <img src="{{ $beforeSrc }}"
                                          onerror="this.onerror=null;this.src='{{ $fallbackPhoto }}';"
                                          class="rounded-3 object-fit-cover shadow-sm flex-shrink-0"
                                          style="width:4rem;height:4rem;" alt="Foto laporan">
-                                    <div class="min-w-0 flex-grow-1">
+                                    <div class="sigap-report-text">
                                         <div class="fw-bold text-dark text-break">{{ $report->title }}</div>
                                         <div class="small text-muted d-flex flex-wrap align-items-center gap-2 mt-1">
                                             <span class="badge text-bg-light border text-primary">{{ $report->report_code }}</span>
@@ -202,9 +222,9 @@
                                     </div>
                                 </div>
 
-                                <div class="d-flex flex-row flex-sm-column align-items-center align-items-sm-end justify-content-between gap-2 w-100 w-sm-auto flex-shrink-0">
+                                <div class="sigap-report-actions">
                                     <span class="badge {{ $statusMeta['class'] }} rounded-pill text-nowrap">{{ $report->status_label }}</span>
-                                    <div class="d-flex flex-wrap gap-1 justify-content-end">
+                                    <div class="sigap-report-btns">
                                         <button type="button" class="btn btn-sm btn-outline-primary"
                                                 data-bs-toggle="modal" data-bs-target="#detail-{{ $report->id }}">
                                             <i class="fa-solid fa-eye me-1"></i>Detail
@@ -223,10 +243,11 @@
                                                 <i class="fa-solid fa-pen me-1"></i>{{ $report->status === 'rejected' ? 'Ajukan Ulang' : 'Edit' }}
                                             </button>
                                             <form action="{{ route('reports.destroy', $report) }}" method="POST"
+                                                  class="d-inline"
                                                   onsubmit="return confirm('Hapus laporan ini?');">
                                                 @csrf
                                                 @method('DELETE')
-                                                <button type="submit" class="btn btn-sm btn-outline-danger">
+                                                <button type="submit" class="btn btn-sm btn-outline-danger" title="Hapus laporan" aria-label="Hapus laporan">
                                                     <i class="fa-solid fa-trash"></i>
                                                 </button>
                                             </form>
@@ -237,7 +258,7 @@
 
                             @if ($report->petugas && in_array($report->status, ['in_progress', 'completed'], true))
                                 <div class="petugas-card mt-3">
-                                    <div class="d-flex align-items-center gap-3 min-w-0">
+                                    <div class="d-flex align-items-center gap-3 min-w-0 flex-grow-1">
                                         @if ($petugasPhotoSrc)
                                             <img src="{{ $petugasPhotoSrc }}"
                                                  onerror="this.onerror=null;this.src='{{ $initialFallbackSvg }}';"
@@ -247,11 +268,11 @@
                                         @endif
                                         <div class="min-w-0">
                                             <div class="small text-muted" style="font-size:.75rem;">Ditangani oleh petugas</div>
-                                            <div class="fw-bold text-dark text-truncate">{{ $report->petugas->name }}</div>
+                                            <div class="fw-bold text-dark text-break">{{ $report->petugas->name }}</div>
                                         </div>
                                     </div>
                                     @if ($report->rating !== null)
-                                        <span class="badge text-bg-warning">
+                                        <span class="badge text-bg-warning flex-shrink-0">
                                             <i class="fa-solid fa-star me-1"></i>{{ $report->rating }}/5
                                         </span>
                                     @endif
@@ -263,9 +284,9 @@
                                     <div class="progress mb-2" style="height:8px;">
                                         <div class="progress-bar" style="width:{{ $progress }}%;background-color:{{ $progressColor }};"></div>
                                     </div>
-                                    <div class="d-flex justify-content-between gap-2 text-xs text-muted w-100">
+                                    <div class="sigap-step-row text-muted">
                                         @foreach ($stepLabels as $index => $label)
-                                            <span class="text-center flex-fill {{ $index <= ($stepIndex === false ? -1 : $stepIndex) ? 'text-dark fw-semibold' : '' }}">
+                                            <span class="{{ $index <= ($stepIndex === false ? -1 : $stepIndex) ? 'text-dark fw-semibold' : '' }}">
                                                 {{ $label }}
                                             </span>
                                         @endforeach
@@ -280,7 +301,7 @@
             </div>
 
             @if ($reports->hasPages())
-                <div class="card-footer bg-white border-0 px-4 pb-3 pt-0">
+                <div class="card-footer bg-white border-0 px-3 px-sm-4 pb-3 pt-0 sigap-pagination-wrap">
                     {{ $reports->links('pagination::bootstrap-5') }}
                 </div>
             @endif
@@ -600,6 +621,11 @@
                 () => { btn.disabled = false; status.textContent = 'Gagal mengambil lokasi.'; },
                 { enableHighAccuracy: true, timeout: 8000, maximumAge: 10000 }
             );
+        });
+
+        window.addEventListener('resize', () => {
+            clearTimeout(window.__sigapResizeTimer);
+            window.__sigapResizeTimer = setTimeout(() => map.invalidateSize(), 150);
         });
     })();
 
