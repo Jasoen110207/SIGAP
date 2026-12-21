@@ -74,9 +74,11 @@ Route::middleware(['auth', EnsureUserIsActive::class])->group(function () {
         Route::post('/reports/{report}/rate', [ReportController::class, 'rate'])->name('reports.rate');
     });
 
-    // Admin Kelurahan
-    Route::middleware('role:admin')->group(function () {
+        // Admin Kelurahan
+        Route::middleware('role:admin')->group(function () {
         Route::patch('/reports/{report}/verify', [ReportController::class, 'verify'])->name('reports.verify');
+        Route::patch('/reports/{report}/assign', [ReportController::class, 'assignPetugas'])->name('reports.assign');
+
 
         Route::prefix('admin')->name('admin.')->group(function () {
             Route::patch('/categories/{category}/activate', [ReportController::class, 'activateCategory'])->name('categories.activate');

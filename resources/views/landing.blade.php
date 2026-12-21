@@ -1524,7 +1524,6 @@
 
 <div class="lp-splash" id="lpSplash" aria-hidden="true">
     <img src="{{ asset('img/Gemini_Generated_Image_cmvdd5cmvdd5cmvd-removebg-preview.png') }}" alt="">
-    <div class="lp-splash-title">SIGAP</div>
     <div class="lp-splash-sub">Sistem Informasi Gerak Aduan Publik</div>
     <div class="lp-splash-bar"><span></span></div>
 </div>

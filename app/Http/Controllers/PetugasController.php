@@ -24,11 +24,68 @@ class PetugasController extends Controller
                 'handledReports as active_count' => fn ($q) => $q->where('status', Report::STATUS_IN_PROGRESS),
                 'handledReports as done_count' => fn ($q) => $q->where('status', Report::STATUS_COMPLETED),
             ])
+            ->orderByDesc('is_active')
+            ->orderBy('active_count')
             ->orderBy('category_id')
             ->orderBy('name')
-            ->paginate(15);
+            ->paginate(15)
+            ->withQueryString();
 
-        return view('admin.petugas.index', compact('petugasList'));
+        $activePetugasByCategory = User::query()
+            ->with('category:id,name')
+            ->where('role', User::ROLE_PETUGAS)
+            ->where('is_active', true)
+            ->whereNotNull('category_id')
+            ->withCount([
+                'handledReports as active_count' => fn ($q) => $q->where('status', Report::STATUS_IN_PROGRESS),
+            ])
+            ->orderBy('active_count')
+            ->orderBy('name')
+            ->get()
+            ->groupBy('category_id');
+
+        $queuedReports = Report::with(['category:id,name', 'user:id,name'])
+            ->where('status', Report::STATUS_VALIDATED)
+            ->whereNull('petugas_id')
+            ->oldest()
+            ->get();
+
+        // Kategori dianggap "kritis/hampir penuh" jika >= 80% petugas aktif sedang kerja (atau 0 petugas aktif).
+        // Contoh: 5 petugas -> >= 4 sibuk memicu; turun jadi <= 3 sibuk (free >= 2) -> hilang otomatis.
+        $criticalCategoryIds = [];
+        $categoryLoadSummary = collect();
+
+        foreach ($activePetugasByCategory as $categoryId => $members) {
+            $total = $members->count();
+            $busy = $members->filter(fn ($p) => (int) ($p->active_count ?? 0) >= 1)->count();
+            $free = $total - $busy;
+            $requiredBusy = $total <= 2 ? $total : (int) ceil($total * 0.8);
+            $isCritical = $total === 0 || $busy >= $requiredBusy;
+
+            if ($isCritical) {
+                $criticalCategoryIds[] = (int) $categoryId;
+            }
+
+            $categoryLoadSummary->push([
+                'category_id' => (int) $categoryId,
+                'category_name' => $members->first()?->category?->name ?? 'Tanpa kategori',
+                'total' => $total,
+                'busy' => $busy,
+                'free' => $free,
+                'required_busy' => $requiredBusy,
+                'is_critical' => $isCritical,
+            ]);
+        }
+
+        $categoryLoadSummary = $categoryLoadSummary->sortBy('category_name')->values();
+
+        return view('admin.petugas.index', compact(
+            'petugasList',
+            'queuedReports',
+            'activePetugasByCategory',
+            'criticalCategoryIds',
+            'categoryLoadSummary'
+        ));
     }
 
     public function create(Request $request): View

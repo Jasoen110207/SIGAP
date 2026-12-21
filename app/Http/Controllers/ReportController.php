@@ -105,10 +105,29 @@ class ReportController extends Controller
             ->oldest()
             ->paginate(10);
 
-        $coveredCategoryIds = User::where('role', User::ROLE_PETUGAS)
-            ->whereNotNull('category_id')
+        $queuedReports = Report::with(['user', 'category'])
+            ->where('status', Report::STATUS_VALIDATED)
+            ->whereNull('petugas_id')
+            ->oldest()
+            ->take(20)
+            ->get();
+
+        $petugasList = User::query()
+            ->with('category:id,name')
+            ->where('role', User::ROLE_PETUGAS)
             ->where('is_active', true)
+            ->withCount([
+                'handledReports as active_tasks_count' => fn ($q) => $q->where('status', Report::STATUS_IN_PROGRESS),
+            ])
+            ->orderBy('active_tasks_count')
+            ->orderBy('name')
+            ->get();
+
+        $petugasByCategory = $petugasList->groupBy('category_id');
+
+        $coveredCategoryIds = $petugasList
             ->pluck('category_id')
+            ->filter()
             ->unique()
             ->values()
             ->all();
@@ -162,6 +181,9 @@ class ReportController extends Controller
         return view('dashboard.admin', compact(
             'kpi',
             'pendingReports',
+            'queuedReports',
+            'petugasList',
+            'petugasByCategory',
             'coveredCategoryIds',
             'categoryRecap',
             'promotedCategories',
@@ -502,6 +524,7 @@ class ReportController extends Controller
     {
         $data = $request->validate([
             'action' => ['required', 'in:validate,reject'],
+            'petugas_id' => ['nullable', 'integer', 'exists:users,id'],
             'rejection_note' => [
                 'required_if:action,reject',
                 'nullable',
@@ -533,10 +556,24 @@ class ReportController extends Controller
                 );
             }
 
+            $assignedPetugas = null;
+            if (! empty($data['petugas_id'])) {
+                $assignedPetugas = User::where('id', (int) $data['petugas_id'])
+                    ->where('role', User::ROLE_PETUGAS)
+                    ->where('category_id', $report->category_id)
+                    ->where('is_active', true)
+                    ->first();
+
+                if (! $assignedPetugas) {
+                    return back()->with('error', 'Petugas yang dipilih tidak valid untuk kategori ini.');
+                }
+            }
+
             $oldStatus = $report->status;
 
             $report->update([
-                'status' => Report::STATUS_VALIDATED,
+                'status' => $assignedPetugas ? Report::STATUS_IN_PROGRESS : Report::STATUS_VALIDATED,
+                'petugas_id' => $assignedPetugas?->id,
                 'rejection_note' => null,
             ]);
 
@@ -582,11 +619,15 @@ class ReportController extends Controller
                 ]);
             }
 
+            $statusText = $assignedPetugas
+                ? "Sedang Dikerjakan oleh {$assignedPetugas->name}"
+                : 'Menunggu Petugas (Antrean)';
+
             $userMessage = "*BangGapp-*\n\n"
                 . "Nomor Laporan: #{$report->id}\n"
                 . "Judul: {$report->title}\n\n"
-                . "Laporan Anda telah *DIVERIFIKASI* dan diteruskan ke petugas lapangan.\n\n"
-                . "Status: *Menunggu Petugas*\n\n";
+                . "Laporan Anda telah *DIVERIFIKASI*.\n\n"
+                . "Status: *{$statusText}*\n\n";
 
             if ($report->eta_estimated_completion_at) {
                 $estimatedDate = $report->eta_estimated_completion_at
@@ -599,33 +640,47 @@ class ReportController extends Controller
 
             WhatsAppService::sendMessage($report->user?->phone, $userMessage);
 
-            $petugasList = User::where('role', User::ROLE_PETUGAS)
-                ->where('category_id', $report->category_id)
-                ->where('is_active', true)
-                ->get();
-
-            foreach ($petugasList as $petugas) {
-                $petugasMessage = "*SIGAP - TUGAS BARU*\n\n"
+            if ($assignedPetugas) {
+                $petugasMessage = "*SIGAP - TUGAS DITUGASKAN*\n\n"
                     . "Nomor Laporan: #{$report->id}\n"
                     . "Judul: {$report->title}\n"
                     . "Kategori: {$report->category->name}\n"
                     . "Lokasi: {$report->location}\n\n"
-                    . "Status: *Menunggu Diambil Petugas*\n";
-                WhatsAppService::sendMessage($petugas->phone, $petugasMessage);
+                    . "Status: *Ditugaskan ke Anda*\n";
+                WhatsAppService::sendMessage($assignedPetugas->phone, $petugasMessage);
+            } else {
+                $petugasList = User::where('role', User::ROLE_PETUGAS)
+                    ->where('category_id', $report->category_id)
+                    ->where('is_active', true)
+                    ->get();
+
+                foreach ($petugasList as $petugas) {
+                    $petugasMessage = "*SIGAP - TUGAS BARU*\n\n"
+                        . "Nomor Laporan: #{$report->id}\n"
+                        . "Judul: {$report->title}\n"
+                        . "Kategori: {$report->category->name}\n"
+                        . "Lokasi: {$report->location}\n\n"
+                        . "Status: *Menunggu Diambil Petugas*\n";
+                    WhatsAppService::sendMessage($petugas->phone, $petugasMessage);
+                }
             }
 
             app(AuditLogger::class)->log(
                 'report.validated',
                 'report',
                 $report->id,
-                'Laporan disetujui dan masuk antrean petugas.',
-                ['status' => $oldStatus],
-                ['status' => $report->status]
+                $assignedPetugas
+                    ? "Laporan disetujui & ditugaskan ke {$assignedPetugas->name}."
+                    : 'Laporan disetujui dan ditahan di antrean petugas.',
+                ['status' => $oldStatus, 'petugas_id' => null],
+                ['status' => $report->status, 'petugas_id' => $assignedPetugas?->id]
             );
 
             return back()->with(
                 'success',
-                'Laporan #' . $report->id . ' disetujui dan masuk antrean petugas ' . $report->category->name . '.'
+                $assignedPetugas
+                    ? "Laporan #{$report->id} disetujui & ditugaskan ke {$assignedPetugas->name}."
+                    : "Laporan #{$report->id} disetujui dan ditahan di antrean kategori {$report->category->name}."
             );
         }
 
@@ -653,6 +708,62 @@ class ReportController extends Controller
         );
 
         return back()->with('success', 'Laporan #' . $report->id . ' ditolak (REJECTED).');
+    }
+
+    public function assignPetugas(Request $request, Report $report): RedirectResponse
+    {
+        $data = $request->validate([
+            'petugas_id' => ['required', 'integer', 'exists:users,id'],
+        ]);
+
+        if ($report->status !== Report::STATUS_VALIDATED || $report->petugas_id !== null) {
+            return back()->with('error', 'Hanya laporan di antrean (VALIDATED tanpa petugas) yang dapat ditugaskan.');
+        }
+
+        $report->loadMissing(['category', 'user']);
+
+        $petugas = User::where('id', (int) $data['petugas_id'])
+            ->where('role', User::ROLE_PETUGAS)
+            ->where('category_id', $report->category_id)
+            ->where('is_active', true)
+            ->first();
+
+        if (! $petugas) {
+            return back()->with('error', 'Petugas tidak valid atau berbeda kategori.');
+        }
+
+        $updated = Report::whereKey($report->id)
+            ->where('status', Report::STATUS_VALIDATED)
+            ->whereNull('petugas_id')
+            ->update([
+                'status' => Report::STATUS_IN_PROGRESS,
+                'petugas_id' => $petugas->id,
+            ]);
+
+        if ($updated === 0) {
+            return back()->with('error', 'Laporan sudah diambil atau ditugaskan ke petugas lain.');
+        }
+
+        WhatsAppService::sendMessage(
+            $petugas->phone,
+            "*SIGAP - TUGAS DITUGASKAN*\n\nLaporan *{$report->title}* (#{$report->id}) di {$report->location} ditugaskan kepada Anda."
+        );
+
+        WhatsAppService::sendMessage(
+            $report->user?->phone,
+            "*SIGAP*\n\nLaporan *{$report->title}* (#{$report->id}) kini ditangani oleh petugas *{$petugas->name}*."
+        );
+
+        app(AuditLogger::class)->log(
+            'report.assigned',
+            'report',
+            $report->id,
+            "Laporan ditugaskan ke {$petugas->name} oleh admin.",
+            ['status' => Report::STATUS_VALIDATED, 'petugas_id' => null],
+            ['status' => Report::STATUS_IN_PROGRESS, 'petugas_id' => $petugas->id]
+        );
+
+        return back()->with('success', "Laporan #{$report->id} berhasil ditugaskan ke {$petugas->name}.");
     }
 
     private function normalizeOtherCategoryNote(?string $note): string
